@@ -37,6 +37,7 @@ const { resolve, extname } = require('node:path');
         collections.push(url + '&' + (route.request().postData() || ''));
         return route.fulfill({ status: 204, body: '' });
       }
+      if (url.startsWith('https://wa.me/')) return route.fulfill({ status: 204 });
       return route.abort();
     });
     const page = await context.newPage();
@@ -54,6 +55,36 @@ const { resolve, extname } = require('node:path');
     await page.locator('[data-cookie-settings]').click();
     await page.locator('[data-cookie-accept]').click();
     await page.waitForFunction(() => window.dataLayer?.some(entry => entry[0] === 'config'));
+    const bookingButton = page.locator('.hero-actions').getByRole('link', { name: 'Verifică disponibilitatea', exact: true });
+    const booking = page.getByRole('dialog', { name: 'Verifică disponibilitatea' });
+    const contactEvents = () => page.evaluate(() => window.dataLayer.filter(entry => entry[0] === 'event' && entry[1] === 'click_whatsapp').length);
+    const initialEvents = await contactEvents();
+    await bookingButton.click({ timeout: 3000 });
+    assert(await booking.isVisible());
+    assert.equal(await contactEvents(), initialEvents, 'Opening the form is not a WhatsApp contact');
+    await page.keyboard.press('Escape');
+    assert(await booking.isHidden());
+    assert(await bookingButton.evaluate(link => link === document.activeElement));
+    await page.locator('.room-card').nth(1).getByRole('link', { name: 'Verifică disponibilitatea' }).click();
+    assert.equal(await booking.getByLabel('Tipul de cazare').inputValue(), 'family');
+    await booking.getByLabel('Sosire', { exact: true }).fill('2099-07-10');
+    await booking.getByLabel('Plecare', { exact: true }).fill('2099-07-10');
+    assert.equal(await booking.getByLabel('Plecare', { exact: true }).evaluate(input => input.checkValidity()), false);
+    await booking.getByLabel('Plecare', { exact: true }).fill('2099-07-12');
+    await booking.getByLabel('Adulți', { exact: true }).fill('2');
+    await booking.getByLabel('Copii', { exact: true }).fill('1');
+    await booking.getByRole('checkbox', { name: /ciubăr/i }).check();
+    const [whatsAppRequest] = await Promise.all([
+      page.waitForRequest(request => request.url().startsWith('https://wa.me/40742599860?')),
+      booking.getByRole('button', { name: 'Continuă pe WhatsApp' }).click(),
+    ]);
+    const message = new URL(whatsAppRequest.url()).searchParams.get('text');
+    assert(message.includes('Sosire: 10 iulie 2099\nPlecare: 12 iulie 2099'));
+    assert.match(message, /Adulți: 2.*Copii: 1/s);
+    assert.match(message, /Cameră de familie/);
+    assert.match(message, /ciubărul/);
+    assert.equal(await contactEvents(), initialEvents + 1);
+    assert(!JSON.stringify(await page.evaluate(() => window.dataLayer)).includes('2099'), 'Booking details stay out of Google Analytics');
     assert.equal(tagRequests.length, 1, 'One Google tag after acceptance');
     const commands = await page.evaluate(() => window.dataLayer.map(entry => Array.from(entry)));
     const config = commands.find(entry => entry[0] === 'config');
