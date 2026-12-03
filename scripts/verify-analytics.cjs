@@ -50,6 +50,9 @@ const { resolve, extname } = require('node:path');
     await page.reload();
     assert.equal(tagRequests.length, 0, 'Refusal must survive reload without loading Google');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false);
+    const heroBooking = page.locator('.hero-actions [data-booking]').first();
+    await heroBooking.click();
+    await page.keyboard.press('Escape');
     await page.evaluate(() => window.codrutAnalytics.track('click_whatsapp', { contact_method: 'whatsapp' }));
     assert.equal(await page.evaluate(() => window.dataLayer?.filter(entry => entry[0] === 'event').length || 0), 0, 'Refused contact clicks must not be recorded');
     await page.locator('[data-cookie-settings]').click();
@@ -61,6 +64,11 @@ const { resolve, extname } = require('node:path');
     const initialEvents = await contactEvents();
     await bookingButton.click({ timeout: 3000 });
     assert(await booking.isVisible());
+    const formEvents = () => page.evaluate(() => window.dataLayer
+      .filter(entry => entry[0] === 'event' && entry[1].startsWith('availability_'))
+      .map(entry => entry[1]));
+    await booking.getByRole('button', { name: 'Continuă pe WhatsApp' }).click();
+    assert.deepEqual(await formEvents(), ['availability_open'], 'An incomplete form records only its opening');
     assert.equal(await contactEvents(), initialEvents, 'Opening the form is not a WhatsApp contact');
     await page.keyboard.press('Escape');
     assert(await booking.isHidden());
@@ -84,6 +92,7 @@ const { resolve, extname } = require('node:path');
     assert.match(message, /Cameră de familie/);
     assert.match(message, /ciubărul/);
     assert.equal(await contactEvents(), initialEvents + 1);
+    assert.deepEqual(await formEvents(), ['availability_open', 'availability_open', 'availability_form_complete']);
     assert(!JSON.stringify(await page.evaluate(() => window.dataLayer)).includes('2099'), 'Booking details stay out of Google Analytics');
     assert.equal(tagRequests.length, 1, 'One Google tag after acceptance');
     const commands = await page.evaluate(() => window.dataLayer.map(entry => Array.from(entry)));
@@ -121,8 +130,9 @@ const { resolve, extname } = require('node:path');
       await new Promise((resolve, reject) => {
         const deadline = Date.now() + 15000;
         const check = () => {
-          if (['click_whatsapp', 'click_phone'].every(name => collections.some(request => request.includes(`en=${name}`)))) return resolve();
-          if (Date.now() > deadline) return reject(new Error('Google tag did not dispatch both direct contact events'));
+          const expected = ['availability_open', 'availability_form_complete', 'click_whatsapp', 'click_phone'];
+          if (expected.every(name => collections.some(request => request.includes(`en=${name}`)))) return resolve();
+          if (Date.now() > deadline) return reject(new Error('Google tag did not dispatch the availability and contact events'));
           setTimeout(check, 100);
         };
         check();

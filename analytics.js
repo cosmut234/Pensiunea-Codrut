@@ -139,11 +139,11 @@
 
   const labels = isEnglish ? {
     title: "Optional cookies",
-    text: "Google Analytics measures visits and contact clicks only if you accept. You can refuse.",
+    text: "If you accept, Google Analytics measures visits, use of the availability form and contact clicks. You can refuse.",
     accept: "Accept", reject: "Refuse", settings: "Cookie settings", policy: "Privacy policy (Romanian)",
   } : {
     title: "Cookie-uri opționale",
-    text: "Google Analytics măsoară vizitele și clicurile de contact doar dacă accepți. Poți refuza.",
+    text: "Dacă accepți, Google Analytics măsoară vizitele, utilizarea formularului de disponibilitate și clicurile de contact. Poți refuza.",
     accept: "Acceptă", reject: "Refuză", settings: "Setări cookie-uri", policy: "Politica de confidențialitate",
   };
 

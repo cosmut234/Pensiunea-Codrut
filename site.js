@@ -137,7 +137,7 @@ document.documentElement.classList.add("js");
   };
 
   const bookingCopy = isEnglish ? {
-    title: "Check availability", intro: "Tell us when you’d like to stay. We’ll confirm availability and the rate on WhatsApp.",
+    title: "Check availability", intro: "Choose your dates, then send the prepared message in WhatsApp. Your host will reply with availability and the total price.",
     close: "Close", arrival: "Check-in", departure: "Check-out", adults: "Adults", children: "Children",
     stay: "Accommodation", unsure: "I haven’t decided yet", double: "Double room", family: "Family room",
     whole: "Whole guesthouse", wholeNote: "Whole guesthouse bookings have a two-night minimum.",
@@ -145,7 +145,7 @@ document.documentElement.classList.add("js");
     greeting: "Hello! I’d like to check availability at Pensiunea Codruț.",
     hotTubMessage: "Please also let me know the availability and price of the hot tub.",
   } : {
-    title: "Verifică disponibilitatea", intro: "Spune-ne când vrei să vii. Îți confirmăm pe WhatsApp disponibilitatea și tariful.",
+    title: "Verifică disponibilitatea", intro: "Alege perioada, apoi trimite mesajul pregătit în WhatsApp. Gazda îți răspunde cu disponibilitatea și prețul total.",
     close: "Închide", arrival: "Sosire", departure: "Plecare", adults: "Adulți", children: "Copii",
     stay: "Tipul de cazare", unsure: "Încă nu m-am hotărât", double: "Cameră dublă", family: "Cameră de familie",
     whole: "Pensiunea întreagă", wholeNote: "Pentru pensiunea întreagă, sejurul minim este de două nopți.",
@@ -233,6 +233,7 @@ document.documentElement.classList.add("js");
         if (values.has("hotTub")) message.push(copy.hotTubMessage);
         const destination = new URL(bookingOpener.href);
         destination.searchParams.set("text", message.join("\n"));
+        trackContact("availability_form_complete", "whatsapp");
         trackContact("click_whatsapp", "whatsapp");
         window.location.assign(destination.href);
       });
@@ -246,6 +247,7 @@ document.documentElement.classList.add("js");
     bookingOpener = link;
     prepareBooking(link);
     bookingDialog.showModal();
+    trackContact("availability_open", "whatsapp");
   };
 
   const supportsBookingDialog = typeof window.HTMLDialogElement?.prototype.showModal === "function";
