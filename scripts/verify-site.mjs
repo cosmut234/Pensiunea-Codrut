@@ -38,7 +38,13 @@ for (const page of pages) {
   const jsonLdBlocks = [...html.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   for (const [, rawJson] of jsonLdBlocks) {
     try {
-      JSON.parse(rawJson);
+      const graph = JSON.parse(rawJson)["@graph"] || [];
+      for (const article of graph.filter(node => node["@type"] === "BlogPosting")) {
+        const trailId = article.mainEntityOfPage?.breadcrumb?.["@id"];
+        if (article.breadcrumb || !trailId || !graph.some(node => node["@type"] === "BreadcrumbList" && node["@id"] === trailId)) {
+          errors.push(`${page}: the article's WebPage must reference its breadcrumb list`);
+        }
+      }
     } catch (error) {
       errors.push(`${page}: invalid JSON-LD (${error.message})`);
     }
@@ -122,4 +128,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Site verificat: ${pages.length} pagini, JSON-LD valid, resurse și ancore prezente, contact direct fără formulare.`);
+console.log(`Site verificat: ${pages.length} pagini, JSON-LD, resurse, ancore și linkuri directe de contact.`);
