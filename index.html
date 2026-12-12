@@ -38,7 +38,7 @@
   <link rel="preload" as="image" media="(min-width: 601px), (orientation: landscape)" href="img/hero.webp" imagesrcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero.webp 1920w" imagesizes="100vw" type="image/webp" fetchpriority="high">
   <link rel="preload" href="fonts/cormorant-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css?v=20261212">
-  <link rel="stylesheet" href="home.css?v=20261213">
+  <link rel="stylesheet" href="home.css?v=20261213-3">
   <link rel="stylesheet" href="interactions.css?v=20261212">
 
   <script type="application/ld+json">
@@ -195,21 +195,41 @@
       </div>
     </section>
 
-    <section class="invitation spread" aria-labelledby="welcome-title">
-      <div>
-        <img class="hay" src="img/art/hay.webp" width="440" height="176" alt="">
-        <h2 id="welcome-title">Cu cine vii<br>la munte?</h2>
-        <p>Suntem în Moieciu de Jos, la aproximativ 5,5 km cu mașina de Castelul Bran. Puteți rezerva o cameră sau toată pensiunea, cu cele 8 camere duble și 3 camere de familie.</p>
-        <nav class="chooser" aria-label="Alege cazarea">
-          <a class="journal-link" href="#double">În doi <span aria-hidden="true">↗</span></a>
-          <a class="journal-link" href="#family">Cu copiii <span aria-hidden="true">↗</span></a>
-          <a class="journal-link" href="#whole">Cu tot grupul <span aria-hidden="true">↗</span></a>
-        </nav>
+    <section class="invitation" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">Cu drag, din Moieciu</h2>
+      <div class="postcards" data-postcards>
+        <div class="postcard-deck">
+          <a href="img/art/vedere-hamac.webp" data-postcard>
+            <img src="img/art/vedere-hamac-560.webp" srcset="img/art/vedere-hamac-560.webp 560w, img/art/vedere-hamac.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Nu deranja. Mă relaxez.">
+          </a>
+          <a href="img/art/vedere-biliard.webp" data-postcard>
+            <img src="img/art/vedere-biliard-560.webp" srcset="img/art/vedere-biliard-560.webp 560w, img/art/vedere-biliard.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Mai jucăm una. Seri împreună, la Moieciu.">
+          </a>
+          <a href="img/art/vedere-dimineata.webp" data-postcard>
+            <img src="img/art/vedere-dimineata-560.webp" srcset="img/art/vedere-dimineata-560.webp 560w, img/art/vedere-dimineata.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Doar încă cinci minute.">
+          </a>
+          <a href="img/art/vedere-iarna.webp" data-postcard>
+            <img src="img/art/vedere-iarna-560.webp" srcset="img/art/vedere-iarna-560.webp 560w, img/art/vedere-iarna.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Așa ne place iarna.">
+          </a>
+          <a href="img/art/vedere-liniste.webp" data-postcard>
+            <img src="img/art/vedere-liniste-560.webp" srcset="img/art/vedere-liniste-560.webp 560w, img/art/vedere-liniste.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Aici începe liniștea.">
+          </a>
+          <a href="img/art/vedere-familie.webp" data-postcard>
+            <img src="img/art/vedere-familie-560.webp" srcset="img/art/vedere-familie-560.webp 560w, img/art/vedere-familie.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Mai mult loc pentru voi.">
+          </a>
+        </div>
+        <div class="postcard-controls" hidden>
+          <button type="button" aria-label="Vederea precedentă"></button>
+          <span aria-live="polite" aria-atomic="true"></span>
+          <button type="button" aria-label="Vederea următoare"></button>
+        </div>
       </div>
-      <div class="album">
-        <a class="print portrait" data-gallery-item href="img/camerad.webp"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 90vw, 32vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Pat dublu și canapea extensibilă roșie în camera de familie"></a>
-        <a class="print facade" data-gallery-item href="img/pensiune.webp"><img src="img/pensiune.webp" srcset="img/pensiune-560.webp 560w, img/pensiune.webp 1024w" sizes="(max-width: 760px) 90vw, 30vw" width="1024" height="768" loading="lazy" decoding="async" alt="Fațada cu balcoane din lemn și intrarea în Pensiunea Codruț din Moieciu de Jos"></a>
-      </div>
+      <p>Avem 8 camere duble și 3 de familie în Moieciu de&nbsp;Jos, la aproximativ 5,5 km cu mașina de Castelul Bran.</p>
+      <nav class="chooser" aria-label="Alege cazarea">
+        <a href="#double">Cameră dublă</a>
+        <a href="#family">Cameră de familie</a>
+        <a href="#whole">Toată pensiunea</a>
+      </nav>
     </section>
 
     <section class="pause wave" aria-label="O pauză în hamac">
@@ -237,7 +257,7 @@
         </div>
       </article>
       <article id="family" class="room-card">
-        <div class="print room-print"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Pat dublu și canapea extensibilă roșie în camera de familie"></div>
+        <a class="print room-print" data-gallery-item href="img/camerad.webp"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Pat dublu și canapea extensibilă roșie în camera de familie"></a>
         <div><h3>Camera de familie</h3>
           <p>O cameră de 17 m² cu pat dublu, canapea extensibilă pentru doi copii, baie proprie și balcon.</p>
           <a class="journal-link" href="/cazare-familii-moieciu">Cazare cu copiii <span aria-hidden="true">↗</span></a>
@@ -310,11 +330,12 @@
         <p>Când se strânge toată lumea, începe partida de biliard, ping-pong sau air hockey. Deschide o fotografie pentru turul complet.</p>
       </header>
       <div class="mosaic">
-        <a class="print" data-gallery-item href="img/buc.webp"><img src="img/buc.webp" srcset="img/buc-720.webp 720w, img/buc.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Bucătăria comună cu masă de lemn lângă fereastră"></a>
-        <a class="print" data-gallery-item href="img/cameras.webp"><img src="img/cameras.webp" srcset="img/cameras-720.webp 720w, img/cameras.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Dormitor dublu cu lumină caldă și ieșire spre balcon"></a>
-        <a class="print" data-gallery-item href="img/baie.webp"><img src="img/baie.webp" srcset="img/baie-720.webp 720w, img/baie.webp 1200w" sizes="(max-width: 760px) 80vw, 33vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Baie proprie la Pensiunea Codruț"></a>
-        <a class="print" data-gallery-item href="img/biliard.webp"><img src="img/biliard.webp" srcset="img/biliard-720.webp 720w, img/biliard.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Mese de biliard, ping-pong și air hockey în sala de jocuri"></a>
-        <a class="print" data-gallery-item href="img/gratar.webp"><img src="img/gratar.webp" srcset="img/gratar-720.webp 720w, img/gratar.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Grătarul de cărămidă și mesele din curte"></a>
+        <a class="print" data-gallery-item href="img/pensiune.webp"><img src="img/pensiune.webp" srcset="img/pensiune-560.webp 560w, img/pensiune.webp 1024w" sizes="(max-width: 760px) 46vw, 28vw" width="1024" height="768" loading="lazy" decoding="async" alt="Fațada cu balcoane din lemn și intrarea în Pensiunea Codruț din Moieciu de Jos"></a>
+        <a class="print" data-gallery-item href="img/cameras.webp"><img src="img/cameras.webp" srcset="img/cameras-720.webp 720w, img/cameras.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Dormitor dublu cu lumină caldă și ieșire spre balcon"></a>
+        <a class="print" data-gallery-item href="img/baie.webp"><img src="img/baie.webp" srcset="img/baie-720.webp 720w, img/baie.webp 1200w" sizes="(max-width: 760px) 46vw, 28vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Baie proprie la Pensiunea Codruț"></a>
+        <a class="print" data-gallery-item href="img/buc.webp"><img src="img/buc.webp" srcset="img/buc-720.webp 720w, img/buc.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Bucătăria comună cu masă de lemn lângă fereastră"></a>
+        <a class="print" data-gallery-item href="img/biliard.webp"><img src="img/biliard.webp" srcset="img/biliard-720.webp 720w, img/biliard.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Mese de biliard, ping-pong și air hockey în sala de jocuri"></a>
+        <a class="print" data-gallery-item href="img/gratar.webp"><img src="img/gratar.webp" srcset="img/gratar-720.webp 720w, img/gratar.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Grătarul de cărămidă și mesele din curte"></a>
       </div>
       <dialog class="gallery-dialog" data-gallery-dialog aria-label="Fotografie mărită"><img class="dialog-image" alt="" width="1300" height="1733" data-dialog-image><div class="dialog-bar"><p class="dialog-caption" data-dialog-caption></p><button class="dialog-close" type="button" aria-label="Închide fotografia" data-dialog-close>×</button></div></dialog>
     </section>
@@ -415,7 +436,7 @@
   </main>
   <footer class="site-footer"><div class="shell"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#acasa"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a><p>Camere pentru cupluri, familii și grupuri, în Moieciu de Jos.</p></div><div class="footer-column"><h3>Descoperă</h3><ul><li><a href="#camere">Camere și tarife</a></li><li><a href="#ghiduri">Ghid local</a></li><li><a href="/en">English</a></li></ul></div><div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a class="" href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20A%C8%99%20dori%20s%C4%83%20verific%20disponibilitatea%20la%20Pensiunea%20Codru%C8%9B.%0APerioada%20%28sosire%20%E2%80%93%20plecare%29%3A%20%0APersoane%20%28adul%C8%9Bi%20%C8%99i%20copii%29%3A%20" target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="/gdpr">Confidențialitate</a></li></ul></div><div class="footer-column"><h3>Protecția consumatorului</h3><a class="anpc-link" href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer"><img src="img/anpc.png" alt="ANPC – Soluționarea alternativă a litigiilor" width="880" height="320" loading="lazy"></a></div></div><div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104797</span><div class="social-links"><a class="" href="https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/" target="_blank" rel="noopener noreferrer">Facebook</a><a class="" href="https://www.instagram.com/pensiunea_codrut_moieciudejos/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></div></footer>
   <nav class="mobile-actions" aria-label="Contact rapid"><a class="button button--outline" href="tel:+40742599860">Sună</a><a class="button button--primary" href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20A%C8%99%20dori%20s%C4%83%20verific%20disponibilitatea%20la%20Pensiunea%20Codru%C8%9B.%0APerioada%20%28sosire%20%E2%80%93%20plecare%29%3A%20%0APersoane%20%28adul%C8%9Bi%20%C8%99i%20copii%29%3A%20" target="_blank" rel="noopener noreferrer" data-booking="unsure">Verifică disponibilitatea</a></nav>
-  <script src="analytics.js?v=20261213" defer></script><script src="site.js?v=20261213" defer></script>
-  <script src="motion.js?v=20261212-3" defer></script>
+  <script src="analytics.js?v=20261213" defer></script><script src="site.js?v=20261213-2" defer></script>
+  <script src="motion.js?v=20261213" defer></script>
 </body>
 </html>

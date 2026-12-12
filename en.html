@@ -38,7 +38,7 @@
   <link rel="preload" as="image" media="(min-width: 601px), (orientation: landscape)" href="img/hero.webp" imagesrcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero.webp 1920w" imagesizes="100vw" type="image/webp" fetchpriority="high">
   <link rel="preload" href="fonts/cormorant-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css?v=20261212">
-  <link rel="stylesheet" href="home.css?v=20261213">
+  <link rel="stylesheet" href="home.css?v=20261213-3">
   <link rel="stylesheet" href="interactions.css?v=20261212">
 
   <script type="application/ld+json">
@@ -162,20 +162,41 @@
       </div>
     </section>
 
-    <section class="invitation spread" aria-labelledby="welcome-title">
-      <div>
-        <img class="hay" src="img/art/hay.webp" width="440" height="176" alt="">
-        <h2 id="welcome-title">Who’s coming<br>with you?</h2>
-        <nav class="chooser" aria-label="Choose your stay">
-          <a class="journal-link" href="#double">Just the two of you <span aria-hidden="true">↗</span></a>
-          <a class="journal-link" href="#family">With the kids <span aria-hidden="true">↗</span></a>
-          <a class="journal-link" href="#whole">The whole group <span aria-hidden="true">↗</span></a>
-        </nav>
+    <section class="invitation" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">With love from Moieciu</h2>
+      <div class="postcards" data-postcards>
+        <div class="postcard-deck">
+          <a href="img/art/vedere-hamac.webp" data-postcard>
+            <img src="img/art/vedere-hamac-560.webp" srcset="img/art/vedere-hamac-560.webp 560w, img/art/vedere-hamac.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Do not disturb. Relaxing in the hammock.">
+          </a>
+          <a href="img/art/vedere-biliard.webp" data-postcard>
+            <img src="img/art/vedere-biliard-560.webp" srcset="img/art/vedere-biliard-560.webp 560w, img/art/vedere-biliard.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="One more game of pool. Evenings together in Moieciu.">
+          </a>
+          <a href="img/art/vedere-dimineata.webp" data-postcard>
+            <img src="img/art/vedere-dimineata-560.webp" srcset="img/art/vedere-dimineata-560.webp 560w, img/art/vedere-dimineata.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Just five more minutes in bed.">
+          </a>
+          <a href="img/art/vedere-iarna.webp" data-postcard>
+            <img src="img/art/vedere-iarna-560.webp" srcset="img/art/vedere-iarna-560.webp 560w, img/art/vedere-iarna.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="Winter as we like it, in the hot tub.">
+          </a>
+          <a href="img/art/vedere-liniste.webp" data-postcard>
+            <img src="img/art/vedere-liniste-560.webp" srcset="img/art/vedere-liniste-560.webp 560w, img/art/vedere-liniste.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="A peaceful retreat in a double room.">
+          </a>
+          <a href="img/art/vedere-familie.webp" data-postcard>
+            <img src="img/art/vedere-familie-560.webp" srcset="img/art/vedere-familie-560.webp 560w, img/art/vedere-familie.webp 1122w" sizes="(max-width: 760px) 72vw, (max-width: 1280px) 31vw, 390px" width="1122" height="1402" loading="lazy" decoding="async" alt="More room for you in a family room.">
+          </a>
+        </div>
+        <div class="postcard-controls" hidden>
+          <button type="button" aria-label="Previous postcard"></button>
+          <span aria-live="polite" aria-atomic="true"></span>
+          <button type="button" aria-label="Next postcard"></button>
+        </div>
       </div>
-      <div class="album">
-        <a class="print portrait" data-gallery-item href="img/camerad.webp"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 90vw, 32vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Family room with double bed and red sofa bed"></a>
-        <a class="print facade" data-gallery-item href="img/pensiune.webp"><img src="img/pensiune.webp" srcset="img/pensiune-560.webp 560w, img/pensiune.webp 1024w" sizes="(max-width: 760px) 90vw, 30vw" width="1024" height="768" loading="lazy" decoding="async" alt="Pensiunea Codruț and its wooden balconies"></a>
-      </div>
+      <p>Our guesthouse in Moieciu de Jos has 8 double rooms and 3 family rooms, about 5.5 km by road from Bran Castle.</p>
+      <nav class="chooser" aria-label="Choose your stay">
+        <a href="#double">Double room</a>
+        <a href="#family">Family room</a>
+        <a href="#whole">Entire guesthouse</a>
+      </nav>
     </section>
 
     <section class="pause wave" aria-label="A moment in the hammock">
@@ -203,7 +224,7 @@
         </div>
       </article>
       <article id="family" class="room-card">
-        <div class="print room-print"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Family room with double bed and red sofa bed"></div>
+        <a class="print room-print" data-gallery-item href="img/camerad.webp"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Family room with double bed and red sofa bed"></a>
         <div><h3>Family room</h3>
           <p>A 17 m² room with a double bed, a sofa bed for two children, a private bathroom and a balcony.</p>
           <a class="journal-link" href="/cazare-familii-moieciu">Family stays <span aria-hidden="true">↗</span></a>
@@ -276,11 +297,12 @@
         <p>When everyone’s back together, there’s pool, table tennis or air hockey to play. Open any photo for the complete tour.</p>
       </header>
       <div class="mosaic">
-        <a class="print" data-gallery-item href="img/buc.webp"><img src="img/buc.webp" srcset="img/buc-720.webp 720w, img/buc.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Shared kitchen with a wooden table by the window"></a>
-        <a class="print" data-gallery-item href="img/cameras.webp"><img src="img/cameras.webp" srcset="img/cameras-720.webp 720w, img/cameras.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Double room with warm lighting and balcony door"></a>
-        <a class="print" data-gallery-item href="img/baie.webp"><img src="img/baie.webp" srcset="img/baie-720.webp 720w, img/baie.webp 1200w" sizes="(max-width: 760px) 80vw, 33vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
-        <a class="print" data-gallery-item href="img/biliard.webp"><img src="img/biliard.webp" srcset="img/biliard-720.webp 720w, img/biliard.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Pool, table tennis and air hockey in the games room"></a>
-        <a class="print" data-gallery-item href="img/gratar.webp"><img src="img/gratar.webp" srcset="img/gratar-720.webp 720w, img/gratar.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Outdoor brick barbecue and garden tables"></a>
+        <a class="print" data-gallery-item href="img/pensiune.webp"><img src="img/pensiune.webp" srcset="img/pensiune-560.webp 560w, img/pensiune.webp 1024w" sizes="(max-width: 760px) 46vw, 28vw" width="1024" height="768" loading="lazy" decoding="async" alt="Pensiunea Codruț and its wooden balconies"></a>
+        <a class="print" data-gallery-item href="img/cameras.webp"><img src="img/cameras.webp" srcset="img/cameras-720.webp 720w, img/cameras.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Double room with warm lighting and balcony door"></a>
+        <a class="print" data-gallery-item href="img/baie.webp"><img src="img/baie.webp" srcset="img/baie-720.webp 720w, img/baie.webp 1200w" sizes="(max-width: 760px) 46vw, 28vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
+        <a class="print" data-gallery-item href="img/buc.webp"><img src="img/buc.webp" srcset="img/buc-720.webp 720w, img/buc.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Shared kitchen with a wooden table by the window"></a>
+        <a class="print" data-gallery-item href="img/biliard.webp"><img src="img/biliard.webp" srcset="img/biliard-720.webp 720w, img/biliard.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Pool, table tennis and air hockey in the games room"></a>
+        <a class="print" data-gallery-item href="img/gratar.webp"><img src="img/gratar.webp" srcset="img/gratar-720.webp 720w, img/gratar.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Outdoor brick barbecue and garden tables"></a>
       </div>
       <dialog class="gallery-dialog" data-gallery-dialog aria-label="Enlarged photo"><img class="dialog-image" alt="" width="1300" height="1733" data-dialog-image><div class="dialog-bar"><p class="dialog-caption" data-dialog-caption></p><button class="dialog-close" type="button" aria-label="Close photo" data-dialog-close>×</button></div></dialog>
     </section>
@@ -377,7 +399,7 @@
   </main>
   <footer class="site-footer"><div class="shell"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a><p>Rooms for couples, families and groups in Moieciu de Jos.</p></div><div class="footer-column"><h3>Explore</h3><ul><li><a href="#rooms">Rooms &amp; rates</a></li><li><a href="#guides">Local guides</a></li><li><a href="/">Română</a></li></ul></div><div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a class="" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="/gdpr">Privacy policy</a></li></ul></div><div class="footer-column"><h3>Consumer protection</h3><a class="anpc-link" href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer"><img src="img/anpc.png" alt="ANPC – Soluționarea alternativă a litigiilor" width="880" height="320" loading="lazy"></a></div></div><div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104797</span><div class="social-links"><a class="" href="https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/" target="_blank" rel="noopener noreferrer">Facebook</a><a class="" href="https://www.instagram.com/pensiunea_codrut_moieciudejos/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></div></footer>
   <nav class="mobile-actions" aria-label="Quick contact"><a class="button button--outline" href="tel:+40742599860">Call</a><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></nav>
-  <script src="analytics.js?v=20261213" defer></script><script src="site.js?v=20261213" defer></script>
-  <script src="motion.js?v=20261212-3" defer></script>
+  <script src="analytics.js?v=20261213" defer></script><script src="site.js?v=20261213-2" defer></script>
+  <script src="motion.js?v=20261213" defer></script>
 </body>
 </html>

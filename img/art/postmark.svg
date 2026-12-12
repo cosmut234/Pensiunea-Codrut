@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 198 120" fill="none" stroke="#31523c" stroke-width="2">
+  <defs>
+    <path id="top" d="M92 60a46 46 0 0 1 92 0"/>
+    <path id="base" d="M86 60a52 52 0 0 0 104 0"/>
+  </defs>
+  <g stroke-width="1.7">
+    <path id="wave" d="M2 42c27-17 46 17 74 0"/>
+    <use href="#wave" y="12"/><use href="#wave" y="24"/><use href="#wave" y="36"/>
+  </g>
+  <circle cx="138" cy="60" r="57"/>
+  <circle cx="138" cy="60" r="40" stroke-width="1.2"/>
+  <g fill="#31523c" stroke="none" font-family="Georgia,serif" font-size="12" font-weight="bold" letter-spacing="2.1" text-anchor="middle">
+    <text><textPath href="#top" startOffset="50%">PENSIUNEA</textPath></text>
+    <text><textPath href="#base" startOffset="50%">CODRUȚ</textPath></text>
+    <circle cx="89" cy="61" r="2.6"/><circle cx="187" cy="61" r="2.6"/>
+  </g>
+  <path d="m103 62 18-19 10 10 15-21 26 29m-49 3 8-11m7-9 5 2 4-5 5 4 3-2M107 74q23-19 62-4M118 83q20-16 46-5" stroke-linejoin="round"/>
+  <path fill="#31523c" stroke="none" d="m121 49-8 12h4l-7 11h8v6h5v-6h8l-7-11h4zm35 3-6 10h3l-5 8h6v5h4v-5h7l-6-8h3z"/>
+</svg>

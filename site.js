@@ -95,13 +95,71 @@ document.documentElement.classList.add("js");
     }
   };
 
+  const onSwipe = (element, move) => {
+    let start;
+    element.addEventListener("touchstart", (event) => {
+      start = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    element.addEventListener("touchend", (event) => {
+      if (!start) return;
+      const end = event.changedTouches[0];
+      const dx = end.clientX - start.clientX;
+      const dy = end.clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  };
+
   const dialog = document.querySelector("[data-gallery-dialog]");
   const dialogImage = dialog?.querySelector("[data-dialog-image]");
   const dialogCaption = dialog?.querySelector("[data-dialog-caption]");
   const dialogClose = dialog?.querySelector("[data-dialog-close]");
   const galleryItems = [...document.querySelectorAll("[data-gallery-item]")].filter(item => item.querySelector("img"));
+  const album = document.querySelector("[data-postcards]");
+  const postcards = [...document.querySelectorAll("[data-postcard]")];
+  let showPostcard;
+  if (album && postcards.length >= 3) {
+    const deck = album.querySelector(".postcard-deck");
+    const controls = album.querySelector(".postcard-controls");
+    const [previous, counter, next] = controls.children;
+    let current = 0;
+    showPostcard = (index) => {
+      current = (index + postcards.length) % postcards.length;
+      const before = (current + postcards.length - 1) % postcards.length;
+      const after = (current + 1) % postcards.length;
+      postcards.forEach((card, i) => {
+        card.tabIndex = i === current ? 0 : -1;
+        if (i === current) card.dataset.side = "current";
+        else if (i === before) card.dataset.side = "previous";
+        else if (i === after) card.dataset.side = "next";
+        else delete card.dataset.side;
+      });
+      counter.textContent = `${current + 1} / ${postcards.length}`;
+    };
+    const turn = (step) => showPostcard(current + step);
+    previous.addEventListener("click", () => turn(-1));
+    next.addEventListener("click", () => turn(1));
+    deck.addEventListener("click", (event) => {
+      const side = event.target.closest("[data-side]")?.dataset.side;
+      if (!plainClick(event) || !side || side === "current") return;
+      event.preventDefault();
+      turn(side === "next" ? 1 : -1);
+    }, true);
+    album.addEventListener("keydown", (event) => {
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      turn(event.key === "ArrowRight" ? 1 : -1);
+      if (deck.contains(event.target)) postcards[current].focus({ preventScroll: true });
+    });
+    onSwipe(deck, turn);
+    showPostcard(0);
+    controls.hidden = false;
+    album.classList.add("is-ready");
+  }
 
   if (supportsDialog && galleryItems.length && dialog && dialogImage && dialogCaption && dialogClose) {
+    let items = galleryItems;
     let active = 0;
     let opener;
     const controls = document.createElement("div");
@@ -116,24 +174,27 @@ document.documentElement.classList.add("js");
     dialogClose.autofocus = true;
 
     const showPhoto = (index) => {
-      active = (index + galleryItems.length) % galleryItems.length;
-      const item = galleryItems[active];
+      active = (index + items.length) % items.length;
+      const item = items[active];
       const image = item.querySelector("img");
       dialogImage.src = item.href || image.src;
       dialogImage.alt = image.alt;
       dialogCaption.textContent = item.dataset.caption || image.alt;
-      counter.textContent = `${active + 1} / ${galleryItems.length}`;
+      counter.textContent = `${active + 1} / ${items.length}`;
     };
-    galleryItems.forEach((item, index) => {
+    const bindGallery = (group) => group.forEach((item, index) => {
       item.setAttribute("aria-haspopup", "dialog");
       item.addEventListener("click", (event) => {
         if (!plainClick(event)) return;
         event.preventDefault();
+        items = group;
         opener = item;
         showPhoto(index);
         dialog.showModal();
       });
     });
+    bindGallery(galleryItems);
+    bindGallery(postcards);
     previous.addEventListener("click", () => showPhoto(active - 1));
     next.addEventListener("click", () => showPhoto(active + 1));
     dialog.addEventListener("keydown", (event) => {
@@ -142,22 +203,15 @@ document.documentElement.classList.add("js");
       event.preventDefault();
       showPhoto(active + (event.key === "ArrowRight" ? 1 : -1));
     });
-    let start;
-    dialogImage.addEventListener("touchstart", (event) => {
-      start = event.touches.length === 1 ? event.touches[0] : null;
-    }, { passive: true });
-    dialogImage.addEventListener("touchend", (event) => {
-      if (!start) return;
-      const end = event.changedTouches[0];
-      const dx = end.clientX - start.clientX;
-      const dy = end.clientY - start.clientY;
-      start = null;
-      if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) showPhoto(active + (dx < 0 ? 1 : -1));
-    }, { passive: true });
+    onSwipe(dialogImage, (step) => showPhoto(active + step));
     dialogClose.addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", closeOnBackdrop);
     dialog.addEventListener("close", () => {
       dialogImage.removeAttribute("src");
+      if (items === postcards && showPostcard) {
+        showPostcard(active);
+        opener = items[active];
+      }
       opener?.focus({ preventScroll: true });
     });
   }

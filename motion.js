@@ -21,10 +21,6 @@
           ease: "power2.inOut", clearProps: "strokeDasharray,strokeDashoffset"
         });
       }
-      gsap.from(".album .print", {
-        scrollTrigger: { trigger: ".album", start: "top 88%", once: true },
-        y: 24, duration: .85, ease: "power2.out", stagger: .13, clearProps: "transform"
-      });
       gsap.from(".trail img", {
         scrollTrigger: { trigger: ".trail", start: "top 85%", once: true },
         opacity: .55, y: 16, duration: 1, ease: "power2.out", clearProps: "opacity,transform"
