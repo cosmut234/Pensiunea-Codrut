@@ -6,6 +6,55 @@ const { createServer } = require('node:http');
 const { readFileSync, existsSync } = require('node:fs');
 const { resolve, extname } = require('node:path');
 
+async function checkGuideAnalytics(context, base) {
+  const page = await context.newPage();
+  const exerciseLinks = () => page.evaluate(() => {
+    // Click through child elements without leaving the document or opening external sites.
+    const article = document.querySelector('.guide-body');
+    const click = link => {
+      link.addEventListener('click', event => event.preventDefault(), { once: true });
+      link.firstElementChild ? link.firstElementChild.click() : link.click();
+    };
+    for (const href of [
+      '/#camere', '/cazare-familii-moieciu?note=PRIVATE_NOTE#PRIVATE_SECTION',
+      '/cazare-moieciu-cu-ciubar', '/inchiriere-integrala-pensiune-moieciu',
+      '/#contact', '/weekend', 'https://example.org/cazare-familii-moieciu',
+    ]) {
+      const link = document.createElement('a');
+      link.href = href;
+      link.innerHTML = '<span>PRIVATE_LABEL</span>';
+      article.append(link);
+      click(link);
+      link.remove();
+    }
+    click(document.querySelector('footer a[href="/#camere"]'));
+    if (location.pathname === '/moieciuvsbran') {
+      click(article.querySelector('a[href*="query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc"]'));
+      click(article.querySelector('a[href*="/maps/dir/"]'));
+      click(article.querySelector('a[href*="query_place_id=ChIJmVlBL8RHs0ARYKIzlHSwf_4"]'));
+    }
+    return (window.dataLayer || []).filter(entry => entry[0] === 'event').map(entry => [entry[1], entry[2]]);
+  });
+
+  await page.goto(base + '/moieciuvsbran');
+  assert.deepEqual(await exerciseLinks(), [], 'Refused guide and map clicks must not be recorded');
+  await page.locator('[data-cookie-settings]').click();
+  await page.locator('[data-cookie-accept]').click();
+  for (const path of ['/moieciuvsbran', '/atractii', '/ciubar', '/family', '/trasee', '/weekend', '/gdpr']) {
+    await page.goto(base + path + '?note=PRIVATE_NOTE#PRIVATE_SECTION');
+    await page.waitForFunction(() => window.dataLayer?.some(entry => entry[0] === 'config'));
+    const fields = { page_path: path, page_language: 'ro' };
+    const expected = path === '/gdpr' ? [] : ['rooms', 'family', 'hot_tub', 'whole']
+      .map(stay_destination => ['guide_to_stay', { ...fields, stay_destination }]);
+    if (path === '/moieciuvsbran') {
+      expected.push(['click_maps', { ...fields, contact_method: 'maps' }],
+        ['guide_map_click', fields], ['guide_map_click', fields]);
+    }
+    assert.deepEqual(await exerciseLinks(), expected, path + ': only the expected events and safe fields, once per click');
+  }
+  await page.close();
+}
+
 async function checkMobileBookingAndGallery(context, base) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 640 });
@@ -275,6 +324,7 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal(tagRequests.length, 5, 'A stale granted preference must not load Google after withdrawal');
     assert.equal((await context.cookies()).find(cookie => cookie.name === 'codrut_analytics_consent')?.value, 'denied', 'Withdrawal is saved in the essential preference cookie');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false, 'Saved refusal keeps the banner closed');
+    await checkGuideAnalytics(context, base);
     const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     await noJsContext.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
     const noJsPage = await noJsContext.newPage();
@@ -284,7 +334,7 @@ async function checkMobileBookingAndGallery(context, base) {
       assert.equal(await noJsPage.locator('.mobile-actions a[href="tel:+40742599860"]').isVisible(), true, `Telephone remains available without JavaScript on ${path}`);
     }
     await noJsContext.close();
-    console.log('Analytics verified: consent, refusal, reload, withdrawal, cookies, direct contact events, 12 pages, RO/EN, mobile/desktop and contact without JavaScript.');
+    console.log('Analytics verified: consent, refusal, reload, withdrawal, cookies, guide links, maps, direct contact events, 12 pages, RO/EN, mobile/desktop and contact without JavaScript.');
     if (process.env.ANALYTICS_REAL_TAG) console.log(`Real Google tag verified; ${collections.length} collection requests intercepted, none sent to reports.`);
     await context.close();
   } finally {

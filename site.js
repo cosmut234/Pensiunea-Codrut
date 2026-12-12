@@ -166,22 +166,30 @@ document.documentElement.classList.add("js");
     node.textContent = String(new Date().getFullYear());
   });
 
-  // All contact events go through the visitor's current analytics choice.
+  // Contact and guide events share the same consent check and omit the query and fragment.
   const sendAnalyticsEvent = (eventName, parameters) => {
     try {
-      window.codrutAnalytics?.track(eventName, parameters);
+      window.codrutAnalytics?.track(eventName, {
+        page_path: window.location.pathname,
+        page_language: document.documentElement.lang || "ro",
+        ...parameters,
+      });
     } catch (error) {
       console.warn("Analytics event could not be recorded.", error);
     }
   };
 
   const trackContact = (eventName, contactMethod) => {
-    sendAnalyticsEvent(eventName, {
-      contact_method: contactMethod,
-      page_path: window.location.pathname,
-      page_language: document.documentElement.lang || "ro",
-    });
+    sendAnalyticsEvent(eventName, { contact_method: contactMethod });
   };
+
+  const guideBody = document.querySelector(".guide-page:not(.privacy-page) .guide-body");
+  const stayDestinations = new Map([
+    ["/#camere", "rooms"],
+    ["/cazare-familii-moieciu", "family"],
+    ["/cazare-moieciu-cu-ciubar", "hot_tub"],
+    ["/inchiriere-integrala-pensiune-moieciu", "whole"],
+  ]);
 
   const bookingCopy = isEnglish ? {
     title: "Check availability", intro: "Send your dates on WhatsApp. Your host will confirm availability and the total price.",
@@ -342,25 +350,24 @@ document.documentElement.classList.add("js");
       return;
     }
 
-    const href = link.href;
-    let eventName = "";
-    let contactMethod = "";
-
-    if (/^https:\/\/wa\.me\//i.test(href)) {
-      eventName = "click_whatsapp";
-      contactMethod = "whatsapp";
-    } else if (/^tel:/i.test(href)) {
-      eventName = "click_phone";
-      contactMethod = "phone";
-    } else if (/^mailto:/i.test(href)) {
-      eventName = "click_email";
-      contactMethod = "email";
-    } else if (/^https:\/\/(?:www\.)?google\.[^/]+\/maps/i.test(href)) {
-      eventName = "click_maps";
-      contactMethod = "maps";
+    if (guideBody?.contains(link) && link.origin === window.location.origin) {
+      const target = link.pathname === "/" ? "/" + link.hash : link.pathname;
+      const destination = stayDestinations.get(target);
+      if (destination) sendAnalyticsEvent("guide_to_stay", { stay_destination: destination });
+      return;
     }
 
-    if (!eventName) return;
-    trackContact(eventName, contactMethod);
+    const href = link.href;
+    if (/^https:\/\/wa\.me\//i.test(href)) {
+      trackContact("click_whatsapp", "whatsapp");
+    } else if (/^tel:/i.test(href)) {
+      trackContact("click_phone", "phone");
+    } else if (/^mailto:/i.test(href)) {
+      trackContact("click_email", "email");
+    } else if (/^https:\/\/(?:www\.)?google\.(?:com|ro)\/maps(?:[/?#]|$)/i.test(href)) {
+      const placeId = new URLSearchParams(link.search).get("query_place_id");
+      if (placeId === "ChIJwTv00os3s0ARm7v3Bo26CHc") trackContact("click_maps", "maps");
+      else sendAnalyticsEvent("guide_map_click");
+    }
   });
 })();

@@ -200,6 +200,43 @@ main figcaption {
   font-size: 1rem;
   text-decoration: underline;
 }
+.day-trips {
+  margin: clamp(2.5rem, 5vw, 4rem) auto 0;
+  padding: clamp(1.25rem, 3.8vw, 3.5rem);
+  background-color: #e6decb82;
+  border-block: 1px solid var(--rule);
+}
+.day-trips h2 { margin: 0 0 .75rem; }
+.day-trips p { margin: 0; }
+.day-trips ol { counter-reset: trip; list-style: none; padding: 0; margin: 1.5rem 0; }
+.day-trips li {
+  counter-increment: trip;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .3rem clamp(1rem, 3vw, 2.5rem);
+  border-top: 1px solid var(--rule);
+  padding-block: 1.25rem;
+}
+.day-trips li:last-child { border-bottom: 1px solid var(--rule); }
+.day-trips li::before {
+  content: counter(trip, decimal-leading-zero);
+  color: var(--bronze);
+  font: italic 400 2rem/1 var(--serif);
+}
+.day-trips h3 { font-size: clamp(1.55rem, 2.5vw, 2rem); margin: 0 0 .35rem; }
+.day-trips .trip-map {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  font-size: 1rem;
+}
+@media (max-width: 720px) {
+  .day-trips li { grid-template-columns: auto 1fr; align-items: start; padding-block: 1rem .5rem; }
+  .day-trips .trip-map { grid-column: 2; justify-self: start; }
+  .day-trips li::before { font-size: 1.6rem; }
+}
 .guide-section {
   margin-top: clamp(2rem, 4vw, 4rem);
   scroll-margin-block-start: 1rem;
