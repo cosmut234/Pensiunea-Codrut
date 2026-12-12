@@ -186,6 +186,7 @@ document.documentElement.classList.add("js");
   const guideBody = document.querySelector(".guide-page:not(.privacy-page) .guide-body");
   const stayDestinations = new Map([
     ["/#camere", "rooms"],
+    ["/tarife-cazare-moieciu", "rates"],
     ["/cazare-familii-moieciu", "family"],
     ["/cazare-moieciu-cu-ciubar", "hot_tub"],
     ["/inchiriere-integrala-pensiune-moieciu", "whole"],
@@ -217,13 +218,33 @@ document.documentElement.classList.add("js");
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
 
+  const afterNights = (first, nights) => {
+    const date = new Date(`${first}T12:00:00`);
+    date.setDate(date.getDate() + nights);
+    return dateValue(date);
+  };
   const setDateLimits = (arrival, departure, nights) => {
     arrival.min = dateValue(new Date());
     const first = arrival.value && !arrival.validity.rangeUnderflow ? arrival.value : arrival.min;
-    const earliest = new Date(`${first}T12:00:00`);
-    earliest.setDate(earliest.getDate() + nights);
-    departure.min = dateValue(earliest);
+    departure.min = afterNights(first, nights);
   };
+
+  const budget = document.querySelector("[data-budget]");
+  if (budget) {
+    const doubleRate = Number(document.getElementById("tarif-dubla").textContent);
+    const familyRate = Number(document.getElementById("tarif-familie").textContent);
+    const updateEstimate = () => {
+      const plan = budget.querySelector("#party").selectedOptions[0].dataset;
+      const nights = Number(budget.querySelector("#nights").value);
+      const total = (plan.double * doubleRate + plan.family * familyRate) * nights;
+      budget.querySelector("output span").textContent =
+        `${plan.rooms} · ${nights} ${nights === 1 ? "noapte" : "nopți"}`;
+      budget.querySelector("output strong").textContent = `De la ${total.toLocaleString("ro-RO")} lei`;
+    };
+    budget.addEventListener("change", updateEstimate);
+    updateEstimate();
+    budget.hidden = false;
+  }
   const quick = document.querySelector("[data-quick-booking]");
   const quickFields = quick ? [...quick.querySelectorAll("input, select")] : [];
   if (quick) {
@@ -287,7 +308,13 @@ document.documentElement.classList.add("js");
           ? `${copy.earliest} · ${dateFormatter.format(new Date(departure.min))}` : "";
       };
 
-      arrival.addEventListener("input", updateDeparture);
+      const suggestDeparture = () => {
+        if (bookingOpener.hasAttribute("data-budget-request") && arrival.value && arrival.validity.valid) {
+          departure.value = afterNights(arrival.value, Number(budget.querySelector("#nights").value));
+        }
+        updateDeparture();
+      };
+      arrival.addEventListener("input", suggestDeparture);
       departure.addEventListener("input", updateDeparture);
       stay.addEventListener("change", updateDeparture);
       bookingDialog.querySelector(".booking-close").addEventListener("click", () => bookingDialog.close());
@@ -306,7 +333,9 @@ document.documentElement.classList.add("js");
         if (!form.reportValidity()) return;
         const values = new FormData(form);
         const message = [
-          copy.greeting,
+          bookingOpener.hasAttribute("data-budget-request")
+            ? "Bună ziua! Îmi puteți confirma prețul total și disponibilitatea pentru acest sejur?"
+            : copy.greeting,
           `${copy.arrival}: ${dateFormatter.format(new Date(values.get("arrival")))}`,
           `${copy.departure}: ${dateFormatter.format(new Date(values.get("departure")))}`,
           `${copy.adults}: ${values.get("adults")} · ${copy.children}: ${values.get("children")}`,
@@ -325,11 +354,25 @@ document.documentElement.classList.add("js");
         }
         if (opener.dataset.booking !== "unsure") stay.value = opener.dataset.booking;
         if (opener.hasAttribute("data-booking-hot-tub")) form.elements.hotTub.checked = true;
+        if (opener.hasAttribute("data-budget-request")) {
+          const plan = budget.querySelector("#party").selectedOptions[0].dataset;
+          form.elements.adults.value = plan.adults;
+          form.elements.children.value = plan.children;
+          stay.querySelector('[value="combination"]')?.remove();
+          if (Number(plan.double) + Number(plan.family) === 1) {
+            stay.value = plan.family === "1" ? "family" : "double";
+          } else {
+            stay.add(new Option(plan.rooms, "combination"));
+            stay.value = "combination";
+          }
+          suggestDeparture();
+          return;
+        }
         updateDeparture();
       };
     }
-    prepareBooking(link);
     bookingOpener = link;
+    prepareBooking(link);
     bookingDialog.showModal();
     bookingDialog.scrollTop = 0;
     trackContact("availability_open", "whatsapp");

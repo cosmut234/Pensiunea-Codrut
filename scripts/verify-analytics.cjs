@@ -6,6 +6,8 @@ const { createServer } = require('node:http');
 const { readFileSync, existsSync } = require('node:fs');
 const { resolve, extname } = require('node:path');
 
+const paths = ['/', '/en', '/gdpr', '/atractii', '/ciubar', '/family', '/moieciuvsbran', '/trasee', '/weekend', '/cazare-moieciu-cu-ciubar', '/cazare-familii-moieciu', '/inchiriere-integrala-pensiune-moieciu', '/tarife-cazare-moieciu'];
+
 async function checkGuideAnalytics(context, base) {
   const page = await context.newPage();
   const exerciseLinks = () => page.evaluate(() => {
@@ -18,7 +20,7 @@ async function checkGuideAnalytics(context, base) {
     for (const href of [
       '/#camere', '/cazare-familii-moieciu?note=PRIVATE_NOTE#PRIVATE_SECTION',
       '/cazare-moieciu-cu-ciubar', '/inchiriere-integrala-pensiune-moieciu',
-      '/#contact', '/weekend', 'https://example.org/cazare-familii-moieciu',
+      '/tarife-cazare-moieciu#buget', '/#contact', '/weekend', 'https://example.org/cazare-familii-moieciu',
     ]) {
       const link = document.createElement('a');
       link.href = href;
@@ -44,7 +46,7 @@ async function checkGuideAnalytics(context, base) {
     await page.goto(base + path + '?note=PRIVATE_NOTE#PRIVATE_SECTION');
     await page.waitForFunction(() => window.dataLayer?.some(entry => entry[0] === 'config'));
     const fields = { page_path: path, page_language: 'ro' };
-    const expected = path === '/gdpr' ? [] : ['rooms', 'family', 'hot_tub', 'whole']
+    const expected = path === '/gdpr' ? [] : ['rooms', 'family', 'hot_tub', 'whole', 'rates']
       .map(stay_destination => ['guide_to_stay', { ...fields, stay_destination }]);
     if (path === '/moieciuvsbran') {
       expected.push(['click_maps', { ...fields, contact_method: 'maps' }],
@@ -52,6 +54,56 @@ async function checkGuideAnalytics(context, base) {
     }
     assert.deepEqual(await exerciseLinks(), expected, path + ': only the expected events and safe fields, once per click');
   }
+  await page.close();
+}
+
+async function checkRates(context, base) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + '/tarife-cazare-moieciu');
+  await page.waitForFunction(() => window.dataLayer?.some(entry => entry[0] === 'config'));
+  const party = page.locator('#party');
+  const nights = page.locator('#nights');
+  const total = page.locator('output strong');
+  const nightly = [240, 320, 320, 480, 560, 640, 960];
+  assert.equal(await party.locator('option').count(), nightly.length);
+  assert.equal(await nights.locator('option').count(), 14);
+  for (const [index, rate] of nightly.entries()) {
+    await party.selectOption({ index });
+    for (let n = 1; n <= 14; n++) {
+      await nights.selectOption(String(n));
+      assert.equal(Number((await total.textContent()).replace(/\D/g, '')), n * rate, 'Starting rate for party ' + index);
+    }
+  }
+
+  const request = page.locator('[data-budget-request]');
+  const dialog = page.locator('.booking-dialog');
+  await party.selectOption({ label: '4 adulți și 2 copii' });
+  await nights.selectOption('3');
+  await request.click();
+  assert.equal(await dialog.locator('[name=adults]').inputValue(), '4');
+  assert.equal(await dialog.locator('[name=children]').inputValue(), '2');
+  await dialog.locator('[name=arrival]').fill('2099-12-31');
+  assert.equal(await dialog.locator('[name=departure]').inputValue(), '2100-01-03');
+  const [whatsapp] = await Promise.all([
+    page.waitForRequest(req => req.url().startsWith('https://wa.me/40742599860?')),
+    dialog.locator('.booking-submit').click(),
+  ]);
+  const message = new URL(whatsapp.url()).searchParams.get('text');
+  assert.match(message, /prețul total și disponibilitatea/);
+  assert.match(message, /Adulți: 4.*Copii: 2.*O cameră dublă și una de familie/s);
+  assert.doesNotMatch(message, /\blei\b/, 'A calculated minimum must never become a quote');
+  assert.doesNotMatch(JSON.stringify(await page.evaluate(() => window.dataLayer)), /2099|2100|O cameră dublă/, 'No dates or room choices in analytics');
+
+  await dialog.locator('.booking-close').click();
+  await party.selectOption({ label: '2 adulți și 2 copii' });
+  await nights.selectOption('1');
+  await request.click();
+  assert.equal(await dialog.locator('[name=stay]').inputValue(), 'family');
+  assert.equal(await dialog.locator('[value=combination]').count(), 0);
+  assert.equal(await dialog.locator('[name=departure]').inputValue(), '2100-01-01');
+  await dialog.locator('[name=stay]').selectOption('whole');
+  assert.equal(await dialog.locator('[name=departure]').evaluate(field => field.validity.rangeUnderflow), true);
   await page.close();
 }
 
@@ -256,7 +308,7 @@ async function checkMobileBookingAndGallery(context, base) {
     await Promise.all([page.waitForNavigation(), page.locator('[data-cookie-reject]').click()]);
     assert.equal(tagRequests.length, 2, 'Withdrawal must unload and block Google');
     assert(!(await context.cookies()).some(cookie => cookie.name.startsWith('_ga')), 'Withdrawal deletes analytics cookies');
-    for (const path of ['/', '/en', '/gdpr', '/atractii', '/ciubar', '/family', '/moieciuvsbran', '/trasee', '/weekend', '/cazare-moieciu-cu-ciubar', '/cazare-familii-moieciu', '/inchiriere-integrala-pensiune-moieciu']) {
+    for (const path of paths) {
       await page.goto(base + path);
       assert.equal(await page.locator('[data-cookie-settings]').count(), 1, `Settings available on ${path}`);
       assert.equal(await page.locator('form').count(), 0, `Direct contact without a form on ${path}`);
@@ -325,16 +377,19 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal((await context.cookies()).find(cookie => cookie.name === 'codrut_analytics_consent')?.value, 'denied', 'Withdrawal is saved in the essential preference cookie');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false, 'Saved refusal keeps the banner closed');
     await checkGuideAnalytics(context, base);
+    await checkRates(context, base);
     const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     await noJsContext.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
     const noJsPage = await noJsContext.newPage();
-    for (const path of ['/', '/en', '/gdpr', '/atractii', '/ciubar', '/family', '/moieciuvsbran', '/trasee', '/weekend', '/cazare-moieciu-cu-ciubar', '/cazare-familii-moieciu', '/inchiriere-integrala-pensiune-moieciu']) {
+    for (const path of paths) {
       await noJsPage.goto(base + path);
       assert.equal(await noJsPage.locator('.mobile-actions a[href^="https://wa.me/40742599860"]').isVisible(), true, `WhatsApp remains available without JavaScript on ${path}`);
       assert.equal(await noJsPage.locator('.mobile-actions a[href="tel:+40742599860"]').isVisible(), true, `Telephone remains available without JavaScript on ${path}`);
     }
+    assert.equal(await noJsPage.locator('.rate-table').isVisible(), true);
+    assert.equal(await noJsPage.locator('[data-budget]').isVisible(), false);
     await noJsContext.close();
-    console.log('Analytics verified: consent, refusal, reload, withdrawal, cookies, guide links, maps, direct contact events, 12 pages, RO/EN, mobile/desktop and contact without JavaScript.');
+    console.log('Analytics verified: consent, refusal, reload, withdrawal, cookies, guide links, maps, direct contact events, rate calculator, 13 pages, RO/EN, mobile/desktop and contact without JavaScript.');
     if (process.env.ANALYTICS_REAL_TAG) console.log(`Real Google tag verified; ${collections.length} collection requests intercepted, none sent to reports.`);
     await context.close();
   } finally {

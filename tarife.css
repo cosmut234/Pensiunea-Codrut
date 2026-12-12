@@ -1,0 +1,60 @@
+.rate-table {
+  width: 100%;
+  margin-top: 1.65rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.rate-table caption { color: var(--quiet); text-align: left; padding-bottom: .6rem; }
+.rate-table :is(td, th) { padding: .8rem 0 .8rem .5rem; border-block: 1px solid var(--rule); text-align: right; }
+.rate-table th { font-weight: 600; }
+.rate-table tr > :first-child { padding-left: 0; text-align: left; }
+.rate-table td { font-size: 1.22rem; }
+.rate-table a, .room-choice a { color: var(--bronze); text-decoration: underline; }
+.rate-table a:hover, .room-choice a:hover { color: var(--pine); }
+.commercial-hero .hero-actions { column-gap: 1.5rem; }
+.commercial-page main .commercial-hero-media img { aspect-ratio: 4 / 5; }
+#calculator p { max-width: 46ch; }
+#calculator p + p { margin-top: 1rem; }
+.stay-budget {
+  border-block: 1px solid var(--rule);
+  padding-block: 1.7rem;
+  align-self: center;
+}
+.budget-fields { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: 1.25rem; }
+.budget-fields label { font-weight: 600; }
+.budget-fields select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: .6rem;
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  margin-top: .35rem;
+  color: var(--ink);
+  background-color: var(--paper);
+  font-weight: 400;
+  cursor: pointer;
+  scroll-margin-block-end: 7rem;
+}
+.stay-budget output { display: block; margin-top: 1.7rem; }
+.stay-budget .rate-note { margin-top: .65rem; }
+.stay-budget strong { display: block; font: 500 clamp(2.4rem, 3.8vw, 3.6rem)/1.1 var(--serif); }
+.stay-budget .button { margin-top: 1.25rem; }
+main .room-choice { padding-top: 0; }
+.room-choice h3 { margin: 1.5rem 0 .45rem; font-size: clamp(1.7rem, 2.2vw, 2.1rem); }
+.room-choice p { margin: 0; max-width: 56ch; }
+@media (max-width: 960px) {
+  #calculator p { max-width: 65ch; }
+}
+@media (max-width: 720px) {
+  .commercial-page main .commercial-hero-media img { aspect-ratio: 4 / 3; object-position: 50% 56%; }
+  .rate-table { font-size: .94rem; }
+  .rate-table td { font-size: 1.08rem; }
+  .commercial-hero .hero-actions { justify-content: center; }
+  .stay-budget .button { width: 100%; }
+  .budget-fields { grid-template-columns: minmax(0, 1fr) 5rem; gap: .75rem; }
+}
+@media (max-width: 374px) {
+  .rate-table :is(td, th):not(:first-child) { padding-left: .25rem; }
+  .budget-fields { grid-template-columns: 1fr; }
+}

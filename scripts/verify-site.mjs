@@ -6,6 +6,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pages = [
   "index.html",
   "en.html",
+  "tarife-cazare-moieciu.html",
   "atractii.html",
   "ciubar.html",
   "family.html",
@@ -133,12 +134,27 @@ for (const localizedHome of ["index.html", "en.html"]) {
   }
 }
 
-if (count(sitemap, /<loc>/g) !== 11) errors.push("sitemap.xml: expected 11 canonical URLs");
+const rates = sources.get("tarife-cazare-moieciu.html");
+for (const [room, id] of [["double", "tarif-dubla"], ["family", "tarif-familie"]]) {
+  const card = sources.get("index.html").split('<article id="' + room + '"')[1]?.split("</article>")[0];
+  const price = Number(card?.match(/<strong>(\d+) lei<\/strong>/)?.[1]);
+  const row = rates.split('<td id="' + id + '">')[1]?.split("</tr>")[0];
+  if (!price || row !== [price, price * 2, price * 3].join("</td><td>") + "</td>") {
+    errors.push('tarife-cazare-moieciu.html: check the 1–3 night prices for ' + room + ' against the home page');
+  }
+}
+
+if (count(sitemap, /<loc>/g) !== pages.length - 1) errors.push("sitemap.xml: expected one canonical URL per indexable page");
 
 const redirects = readFileSync(resolve(root, "_redirects"), "utf8")
   .split(/\r?\n/)
   .filter((line) => line.trim() && !line.trim().startsWith("#"));
-if (redirects.length !== 12) errors.push(`_redirects: expected 12 redirects, found ${redirects.length}`);
+for (const page of pages) {
+  const destination = page === "index.html" ? "/" : "/" + page.slice(0, -5);
+  if (!redirects.some(line => line.trim().split(/\s+/).join(" ") === `/${page} ${destination} 301!`)) {
+    errors.push(`${page}: missing permanent redirect to ${destination}`);
+  }
+}
 
 if (errors.length) {
   console.error(errors.join("\n"));
