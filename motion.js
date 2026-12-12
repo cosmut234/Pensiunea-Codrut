@@ -29,11 +29,20 @@
         scrollTrigger: { trigger: ".trail", start: "top 85%", once: true },
         opacity: .55, y: 16, duration: 1, ease: "power2.out", clearProps: "opacity,transform"
       });
+      gsap.from(".dusk .flourish path", {
+        scrollTrigger: { trigger: ".dusk", start: "top 65%", once: true },
+        strokeDasharray: 185, strokeDashoffset: 185, duration: 1.15,
+        ease: "power2.inOut", clearProps: "strokeDasharray,strokeDashoffset"
+      });
     });
     media.add("(min-width: 961px) and (prefers-reduced-motion: no-preference)", () => {
-      gsap.fromTo(".pause img", { yPercent: -3, scale: 1.07 }, {
-        yPercent: 3, ease: "none",
-        scrollTrigger: { trigger: ".pause", start: "top bottom", end: "bottom top", scrub: .5 }
+      document.querySelectorAll(".pause").forEach(scene => {
+        gsap.timeline({
+          scrollTrigger: { trigger: scene, start: "top bottom", end: "bottom top", scrub: .5 },
+          defaults: { ease: "none" }
+        })
+          .fromTo(scene.querySelector("img"), { yPercent: -3, scale: 1.07 }, { yPercent: 3 })
+          .fromTo(scene.querySelector("h2"), { y: 10 }, { y: -10 }, 0);
       });
     });
   }

@@ -3,6 +3,7 @@
   --space: clamp(70px, 8vw, 126px);
   --rule: #a58555;
   --texture: var(--cream) url("img/art/paper.webp") repeat;
+  min-width: 0;
   background: var(--texture);
 }
 .spread { position: relative; width: min(1280px, 89%); margin-inline: auto; }
@@ -61,11 +62,17 @@ a.print { cursor: zoom-in; }
 @media (hover: hover) { a.print:hover img { transform: scale(1.035); } }
 .album .print { position: absolute; width: 54%; height: 80%; border: 5px solid #fff9ee; box-shadow: 0 10px 24px #4e391822; }
 .album .portrait { inset: 0 auto auto 0; }
-.album .garden { inset: auto 0 0 auto; width: 52%; height: 65%; }
+.album .facade { inset: auto 0 0 auto; width: 52%; height: 65%; }
 .pause { display: flex; align-items: center; min-height: clamp(360px, 34vw, 680px); }
 .pause img { object-fit: cover; z-index: -1; }
 .pause h2 { margin: 0 0 3vw 9%; font-style: italic; text-shadow: 0 2px 9px #11180f; }
-.pause small { position: absolute; bottom: clamp(52px, 6vw, 110px); right: 4%; padding: 2px 7px; color: #fff9e9; background: #1b2418bf; font-size: .75rem; }
+.coffee { justify-content: flex-end; }
+.coffee h2 { margin-inline: 0 14%; }
+.game { margin-top: var(--space); }
+.dusk { min-height: clamp(385px, 39vw, 820px); }
+.dusk img { object-position: 79% center; }
+.dusk h2 { position: relative; margin: 5vw 0 0 16%; }
+.dusk .flourish { position: absolute; top: 108%; right: 0; width: 43%; color: #ffd895; }
 .stays, .photo-story { padding-block: var(--space); }
 .spread-heading { display: flex; gap: 5%; justify-content: space-between; align-items: end; margin-bottom: 3.5rem; }
 .spread-heading > p { max-width: min(43%, 48ch); margin: 0; }
@@ -165,7 +172,16 @@ html:not(.js) .quick { display: block; text-align: center; }
   .pause { min-height: clamp(232px, 58vw, 360px); }
   .pause img { object-position: 58% center; }
   .home-v2 main .pause h2 { font-size: clamp(2.3rem, 9.5vw, 4rem); margin: 0 0 24px 6%; text-shadow: 0 2px 9px #101605; }
-  .pause small { font-size: .69rem; bottom: 34px; right: 6%; }
+  .coffee, .game { min-height: min(57vw, 360px); }
+  .home-v2 main :is(.coffee, .game) h2 { font-size: min(8.9vw, 4rem); }
+  .coffee img { object-position: 46% center; }
+  .home-v2 main .coffee h2 { margin-inline: 0 6%; }
+  .game img { object-position: 49% center; }
+  .dusk { min-height: clamp(285px, 73vw, 410px); }
+  .dusk img { object-position: 89% center; }
+  .home-v2 main .dusk h2 { margin: 12% 0 0 8%; font-size: clamp(2.7rem, 11vw, 4.7rem); }
+  .dusk h2 span { display: block; }
+  .dusk .flourish { right: 18%; width: 60%; }
   .spread-heading { display: grid; gap: 22px; margin-bottom: 26px; }
   .spread-heading > p { max-width: none; }
   .room-card { display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding: 32px 0; }
