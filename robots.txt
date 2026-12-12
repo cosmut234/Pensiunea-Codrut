@@ -1,15 +1,13 @@
 User-agent: *
-Allow: /
 Disallow: /node_modules/
-Disallow: /vendor/
+Allow: /
 
-# Acces pentru motoarele de căutare.
+# Motoarele de căutare pot încărca și scripturile de afișare din /vendor/.
 User-agent: Googlebot
 User-agent: OAI-SearchBot
 User-agent: PerplexityBot
-Allow: /
 Disallow: /node_modules/
-Disallow: /vendor/
+Allow: /
 
 # Antrenarea modelelor și utilizările suplimentare acoperite de Google-Extended.
 # Păstrăm permisiunile anterioare, separat de accesul pentru căutare.
