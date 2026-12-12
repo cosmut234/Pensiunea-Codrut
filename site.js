@@ -24,7 +24,7 @@ document.documentElement.classList.add("js");
     mobileMenu.hidden = true;
     header.classList.remove("is-open");
     document.body.classList.remove("menu-open");
-    if (restoreFocus && wasOpen) menuButton.focus();
+    if (restoreFocus && wasOpen) menuButton.focus({ preventScroll: true });
   };
 
   if (menuButton && mobileMenu && header) {
@@ -35,13 +35,16 @@ document.documentElement.classList.add("js");
       mobileMenu.hidden = !shouldOpen;
       header.classList.toggle("is-open", shouldOpen);
       document.body.classList.toggle("menu-open", shouldOpen);
-      if (shouldOpen) {
-        window.requestAnimationFrame(() => mobileMenu.querySelector("a, button")?.focus());
-      }
+      if (shouldOpen) mobileMenu.querySelector("a, button")?.focus();
     });
 
     mobileMenu.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", () => closeMenu(true));
+    });
+    document.addEventListener("click", (event) => {
+      if (!mobileMenu.hidden && !mobileMenu.contains(event.target) && !menuButton.contains(event.target)) {
+        closeMenu();
+      }
     });
   }
 
@@ -71,47 +74,91 @@ document.documentElement.classList.add("js");
   });
   updateHeader();
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const revealItems = document.querySelectorAll("[data-reveal]");
-
-  if (reducedMotion || !("IntersectionObserver" in window)) {
-    revealItems.forEach((item) => item.classList.add("is-visible"));
-  } else {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -8%", threshold: 0.12 }
-    );
-    revealItems.forEach((item) => observer.observe(item));
+  const heroBooking = document.querySelector(".home-v2 .hero [data-booking]");
+  const mobileActions = document.querySelector(".mobile-actions");
+  if (heroBooking && mobileActions && "IntersectionObserver" in window) {
+    // Keep the direct links available if scripts or observers aren't supported.
+    mobileActions.hidden = heroBooking.getBoundingClientRect().bottom > 0;
+    new IntersectionObserver(([entry]) => {
+      mobileActions.hidden = entry.isIntersecting || entry.boundingClientRect.top >= 0;
+    }).observe(heroBooking);
   }
+
+  const supportsDialog = typeof window.HTMLDialogElement?.prototype.showModal === "function";
+  const plainClick = (event) => !event.defaultPrevented && !event.metaKey && !event.ctrlKey &&
+    !event.shiftKey && !event.altKey && event.button === 0;
+  const closeOnBackdrop = (event) => {
+    if (event.target !== event.currentTarget) return;
+    const { top, bottom, left, right } = event.target.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+      event.target.close();
+    }
+  };
 
   const dialog = document.querySelector("[data-gallery-dialog]");
   const dialogImage = dialog?.querySelector("[data-dialog-image]");
   const dialogCaption = dialog?.querySelector("[data-dialog-caption]");
   const dialogClose = dialog?.querySelector("[data-dialog-close]");
-  const galleryItems = document.querySelectorAll("[data-gallery-item]");
+  const galleryItems = [...document.querySelectorAll("[data-gallery-item]")].filter(item => item.querySelector("img"));
 
-  if (dialog && dialogImage && dialogCaption && dialogClose) {
-    galleryItems.forEach((item) => {
-      item.addEventListener("click", () => {
-        const image = item.querySelector("img");
-        if (!image) return;
-        dialogImage.src = image.currentSrc || image.src;
-        dialogImage.alt = image.alt;
-        dialogCaption.textContent = item.dataset.caption || image.alt;
+  if (supportsDialog && galleryItems.length && dialog && dialogImage && dialogCaption && dialogClose) {
+    let active = 0;
+    let opener;
+    const controls = document.createElement("div");
+    controls.className = "gallery-controls";
+    controls.innerHTML = `
+      <button type="button" aria-label="${isEnglish ? "Previous photo" : "Fotografia precedentă"}">←</button>
+      <span></span>
+      <button type="button" aria-label="${isEnglish ? "Next photo" : "Fotografia următoare"}">→</button>`;
+    const [previous, counter, next] = controls.children;
+    if (galleryItems.length > 1) dialogCaption.after(controls);
+    dialogCaption.setAttribute("aria-live", "polite");
+    dialogClose.autofocus = true;
+
+    const showPhoto = (index) => {
+      active = (index + galleryItems.length) % galleryItems.length;
+      const item = galleryItems[active];
+      const image = item.querySelector("img");
+      dialogImage.src = item.href || image.src;
+      dialogImage.alt = image.alt;
+      dialogCaption.textContent = item.dataset.caption || image.alt;
+      counter.textContent = `${active + 1} / ${galleryItems.length}`;
+    };
+    galleryItems.forEach((item, index) => {
+      item.setAttribute("aria-haspopup", "dialog");
+      item.addEventListener("click", (event) => {
+        if (!plainClick(event)) return;
+        event.preventDefault();
+        opener = item;
+        showPhoto(index);
         dialog.showModal();
       });
     });
-
+    previous.addEventListener("click", () => showPhoto(active - 1));
+    next.addEventListener("click", () => showPhoto(active + 1));
+    dialog.addEventListener("keydown", (event) => {
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      showPhoto(active + (event.key === "ArrowRight" ? 1 : -1));
+    });
+    let start;
+    dialogImage.addEventListener("touchstart", (event) => {
+      start = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    dialogImage.addEventListener("touchend", (event) => {
+      if (!start) return;
+      const end = event.changedTouches[0];
+      const dx = end.clientX - start.clientX;
+      const dy = end.clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) showPhoto(active + (dx < 0 ? 1 : -1));
+    }, { passive: true });
     dialogClose.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) dialog.close();
+    dialog.addEventListener("click", closeOnBackdrop);
+    dialog.addEventListener("close", () => {
+      dialogImage.removeAttribute("src");
+      opener?.focus({ preventScroll: true });
     });
   }
 
@@ -137,18 +184,20 @@ document.documentElement.classList.add("js");
   };
 
   const bookingCopy = isEnglish ? {
-    title: "Check availability", intro: "Choose your dates, then send the prepared message in WhatsApp. Your host will reply with availability and the total price.",
+    title: "Check availability", intro: "Send your dates on WhatsApp. Your host will confirm availability and the total price.",
     close: "Close", arrival: "Check-in", departure: "Check-out", adults: "Adults", children: "Children",
     stay: "Accommodation", unsure: "I haven’t decided yet", double: "Double room", family: "Family room",
     whole: "Whole guesthouse", wholeNote: "Whole guesthouse bookings have a two-night minimum.",
+    earliest: "Earliest check-out",
     hotTub: "I’m interested in the hot tub", submit: "Continue to WhatsApp",
     greeting: "Hello! I’d like to check availability at Pensiunea Codruț.",
     hotTubMessage: "Please also let me know the availability and price of the hot tub.",
   } : {
-    title: "Verifică disponibilitatea", intro: "Alege perioada, apoi trimite mesajul pregătit în WhatsApp. Gazda îți răspunde cu disponibilitatea și prețul total.",
+    title: "Verifică disponibilitatea", intro: "Trimite perioada pe WhatsApp. Gazda îți confirmă locurile și prețul total.",
     close: "Închide", arrival: "Sosire", departure: "Plecare", adults: "Adulți", children: "Copii",
     stay: "Tipul de cazare", unsure: "Încă nu m-am hotărât", double: "Cameră dublă", family: "Cameră de familie",
     whole: "Pensiunea întreagă", wholeNote: "Pentru pensiunea întreagă, sejurul minim este de două nopți.",
+    earliest: "Prima zi posibilă pentru plecare",
     hotTub: "Mă interesează și ciubărul", submit: "Continuă pe WhatsApp",
     greeting: "Bună ziua! Aș dori să verific disponibilitatea la Pensiunea Codruț.",
     hotTubMessage: "Mă interesează și ciubărul. Îmi puteți spune dacă este disponibil și cât costă?",
@@ -159,6 +208,24 @@ document.documentElement.classList.add("js");
   const dateFormatter = new Intl.DateTimeFormat(isEnglish ? "en-GB" : "ro-RO", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
+
+  const setDateLimits = (arrival, departure, nights) => {
+    arrival.min = dateValue(new Date());
+    const first = arrival.value && !arrival.validity.rangeUnderflow ? arrival.value : arrival.min;
+    const earliest = new Date(`${first}T12:00:00`);
+    earliest.setDate(earliest.getDate() + nights);
+    departure.min = dateValue(earliest);
+  };
+  const quick = document.querySelector("[data-quick-booking]");
+  const quickFields = quick ? [...quick.querySelectorAll("input, select")] : [];
+  if (quick) {
+    const arrival = quick.querySelector('[name="arrival"]');
+    const departure = quick.querySelector('[name="departure"]');
+    const refresh = () => setDateLimits(arrival, departure, 1);
+    arrival.addEventListener("input", refresh);
+    quick.addEventListener("focusin", refresh);
+    refresh();
+  }
 
   let bookingDialog;
   let bookingOpener;
@@ -181,7 +248,8 @@ document.documentElement.classList.add("js");
           </header>
           <div class="booking-grid">
             <label>${copy.arrival}<input name="arrival" type="date" required></label>
-            <label>${copy.departure}<input name="departure" type="date" required></label>
+            <label>${copy.departure}<input name="departure" type="date" required aria-describedby="booking-date-note"></label>
+            <p id="booking-date-note" class="booking-hint" aria-live="polite"></p>
             <label>${copy.adults}<input name="adults" type="number" min="1" max="22" value="2" required></label>
             <label>${copy.children}<input name="children" type="number" min="0" max="6" value="0" required></label>
           </div>
@@ -202,26 +270,32 @@ document.documentElement.classList.add("js");
       const form = bookingDialog.querySelector("form");
       const { arrival, departure, stay } = form.elements;
       const wholeNote = bookingDialog.querySelector("#booking-whole-note");
+      const dateNote = bookingDialog.querySelector("#booking-date-note");
       const updateDeparture = () => {
-        const earliest = arrival.value ? new Date(`${arrival.value}T12:00:00`) : new Date();
         const nights = stay.value === "whole" ? 2 : 1;
-        earliest.setDate(earliest.getDate() + nights);
-        departure.min = dateValue(earliest);
+        setDateLimits(arrival, departure, nights);
         wholeNote.hidden = nights === 1;
+        dateNote.textContent = departure.validity.rangeUnderflow
+          ? `${copy.earliest} · ${dateFormatter.format(new Date(departure.min))}` : "";
       };
 
       arrival.addEventListener("input", updateDeparture);
+      departure.addEventListener("input", updateDeparture);
       stay.addEventListener("change", updateDeparture);
       bookingDialog.querySelector(".booking-close").addEventListener("click", () => bookingDialog.close());
-      bookingDialog.addEventListener("click", (event) => {
-        if (event.target === bookingDialog) bookingDialog.close();
-      });
+      bookingDialog.addEventListener("click", closeOnBackdrop);
       bookingDialog.addEventListener("close", () => {
-        (bookingOpener?.getClientRects().length ? bookingOpener : menuButton)?.focus();
+        for (const field of quickFields) {
+          const input = form.elements[field.name];
+          if (input.validity.valid || !input.value) field.value = input.value;
+        }
+        (bookingOpener?.getClientRects().length ? bookingOpener : menuButton)?.focus({ preventScroll: true });
       });
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
+        updateDeparture();
+        if (!form.reportValidity()) return;
         const values = new FormData(form);
         const message = [
           copy.greeting,
@@ -238,20 +312,22 @@ document.documentElement.classList.add("js");
         window.location.assign(destination.href);
       });
       prepareBooking = (opener) => {
-        arrival.min = dateValue(new Date());
-        stay.value = opener.dataset.booking || "unsure";
-        form.elements.hotTub.checked = opener.hasAttribute("data-booking-hot-tub");
+        for (const field of quickFields) {
+          if (field.value || field.name !== "adults") form.elements[field.name].value = field.value;
+        }
+        if (opener.dataset.booking !== "unsure") stay.value = opener.dataset.booking;
+        if (opener.hasAttribute("data-booking-hot-tub")) form.elements.hotTub.checked = true;
         updateDeparture();
       };
     }
-    bookingOpener = link;
     prepareBooking(link);
+    bookingOpener = link;
     bookingDialog.showModal();
+    bookingDialog.scrollTop = 0;
     trackContact("availability_open", "whatsapp");
   };
 
-  const supportsBookingDialog = typeof window.HTMLDialogElement?.prototype.showModal === "function";
-  if (supportsBookingDialog) {
+  if (supportsDialog) {
     document.querySelectorAll("[data-booking]").forEach(link => link.setAttribute("aria-haspopup", "dialog"));
   }
 
@@ -260,8 +336,7 @@ document.documentElement.classList.add("js");
     const link = event.target.closest("a[href]");
     if (!link) return;
 
-    if (supportsBookingDialog && link.hasAttribute("data-booking") &&
-        !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    if (supportsDialog && link.hasAttribute("data-booking") && plainClick(event)) {
       event.preventDefault();
       openBooking(link);
       return;

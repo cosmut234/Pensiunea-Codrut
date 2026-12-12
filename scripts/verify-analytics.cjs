@@ -6,6 +6,66 @@ const { createServer } = require('node:http');
 const { readFileSync, existsSync } = require('node:fs');
 const { resolve, extname } = require('node:path');
 
+async function checkMobileBookingAndGallery(context, base) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(base);
+  const bar = page.locator('.mobile-actions');
+  assert(await bar.isHidden(), 'The hero already offers a booking action');
+  const menu = page.locator('[data-menu-toggle]');
+  await menu.click();
+  assert(await page.locator('[data-mobile-menu]').isVisible());
+  await page.keyboard.press('Escape');
+  assert(await menu.evaluate(button => button === document.activeElement));
+
+  const photos = page.locator('a[data-gallery-item]');
+  const viewer = page.locator('[data-gallery-dialog]');
+  const full = viewer.locator('[data-dialog-image]');
+  assert.equal(await full.getAttribute('src'), null, 'No full image before opening the gallery');
+  await photos.first().click();
+  assert(await viewer.isVisible());
+  assert.equal(await full.evaluate(img => img.src), await photos.first().evaluate(link => link.href));
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await full.evaluate(img => img.src), await photos.last().evaluate(link => link.href));
+  await viewer.getByRole('button', { name: 'Fotografia următoare' }).click();
+  assert.equal(await viewer.locator('.gallery-controls span').textContent(), `1 / ${await photos.count()}`);
+  await page.keyboard.press('Escape');
+  assert(await photos.first().evaluate(link => link === document.activeElement));
+  await bar.waitFor({ state: 'visible' });
+
+  const quick = page.locator('[data-quick-booking]');
+  const booking = page.locator('.booking-dialog');
+  await quick.locator('[name=arrival]').fill('2099-12-31');
+  assert.equal(await quick.locator('[name=departure]').getAttribute('min'), '2100-01-01');
+  await quick.locator('[name=adults]').selectOption('3');
+  await quick.locator('[data-booking]').click();
+  assert.equal(await booking.locator('[name=arrival]').inputValue(), '2099-12-31');
+  assert.equal(await booking.locator('[name=adults]').inputValue(), '3');
+  const departure = booking.locator('[name=departure]');
+  assert.equal(await departure.inputValue(), '', 'The quick fields remain optional');
+  assert(await booking.evaluate(el => el.scrollWidth <= el.clientWidth), 'Dialog fits at 320px');
+  assert((await departure.boundingBox()).width > 200, 'A complete date fits in a single column');
+  await departure.fill('2100-01-01');
+  await booking.locator('[name=stay]').selectOption('whole');
+  assert.equal(await departure.getAttribute('min'), '2100-01-02');
+  assert.equal(await departure.evaluate(input => input.checkValidity()), false);
+  assert(await booking.locator('#booking-date-note').isVisible());
+  await departure.fill('2100-01-02');
+  assert(await departure.evaluate(input => input.checkValidity()));
+  await booking.locator('[name=adults]').fill('12');
+  await booking.locator('[name=hotTub]').check();
+  await page.keyboard.press('Escape');
+  await quick.locator('[name=adults]').evaluate(select => select.focus());
+  await page.waitForFunction(() => document.querySelector('[data-quick-booking] [name=adults]').value === '12');
+  await page.locator('.mobile-actions [data-booking]').click();
+  assert.equal(await booking.locator('[name=stay]').inputValue(), 'whole');
+  assert.equal(await booking.locator('[name=adults]').inputValue(), '12');
+  assert(await booking.locator('[name=hotTub]').isChecked());
+  assert.equal(await departure.inputValue(), '2100-01-02');
+  await page.close();
+}
+
 (async () => {
   const root = resolve(__dirname, '..');
   const server = createServer((req, res) => {
@@ -50,6 +110,7 @@ const { resolve, extname } = require('node:path');
     await page.reload();
     assert.equal(tagRequests.length, 0, 'Refusal must survive reload without loading Google');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false);
+    await checkMobileBookingAndGallery(context, base);
     const heroBooking = page.locator('.hero-actions [data-booking]').first();
     await heroBooking.click();
     await page.keyboard.press('Escape');

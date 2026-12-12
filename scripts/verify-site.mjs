@@ -19,11 +19,18 @@ const pages = [
 ];
 const errors = [];
 const sources = new Map(pages.map((page) => [page, readFileSync(resolve(root, page), "utf8")]));
+const sitemap = readFileSync(resolve(root, "sitemap.xml"), "utf8");
 
 const count = (source, pattern) => (source.match(pattern) || []).length;
 
 for (const page of pages) {
   const html = sources.get(page);
+  const canonical = "https://pensiuneacodrut.com/" + (page === "index.html" ? "" : page.slice(0, -5));
+  if (!html.includes(`rel="canonical" href="${canonical}"`)) errors.push(`${page}: unexpected canonical URL`);
+  const noindex = /<meta\b[^>]*name="robots"[^>]*content="[^"]*noindex/i.test(html);
+  if (noindex !== (page === "gdpr.html") || noindex === sitemap.includes(`<loc>${canonical}</loc>`)) {
+    errors.push(`${page}: check indexing policy and sitemap membership`);
+  }
 
   for (const [label, pattern] of [
     ["<head>", /<head(?:\s[^>]*)?>/gi],
@@ -51,6 +58,9 @@ for (const page of pages) {
   }
 
   const refs = [...html.matchAll(/(?:src|href)=(["'])(.*?)\1/gi)].map((match) => match[2]);
+  for (const [, candidates] of html.matchAll(/\b(?:image)?srcset="([^"]+)"/gi)) {
+    for (const candidate of candidates.split(",")) refs.push(candidate.trim().split(/\s+/)[0]);
+  }
   for (const ref of refs) {
     if (/^(?:mailto:|tel:|data:)/i.test(ref)) continue;
     let url;
@@ -106,17 +116,7 @@ for (const localizedHome of ["index.html", "en.html"]) {
   }
 }
 
-const sitemap = readFileSync(resolve(root, "sitemap.xml"), "utf8");
 if (count(sitemap, /<loc>/g) !== 11) errors.push("sitemap.xml: expected 11 canonical URLs");
-if (sitemap.includes(".html")) errors.push("sitemap.xml: .html URLs are not canonical");
-if (!sitemap.includes("<loc>https://pensiuneacodrut.com/en</loc>")) errors.push("sitemap.xml: missing English landing page");
-for (const commercialUrl of [
-  "https://pensiuneacodrut.com/cazare-moieciu-cu-ciubar",
-  "https://pensiuneacodrut.com/cazare-familii-moieciu",
-  "https://pensiuneacodrut.com/inchiriere-integrala-pensiune-moieciu",
-]) {
-  if (!sitemap.includes(`<loc>${commercialUrl}</loc>`)) errors.push(`sitemap.xml: missing ${commercialUrl}`);
-}
 
 const redirects = readFileSync(resolve(root, "_redirects"), "utf8")
   .split(/\r?\n/)

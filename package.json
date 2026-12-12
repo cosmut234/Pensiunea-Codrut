@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "preview": "node scripts/preview.mjs",
     "test": "node scripts/verify-site.mjs",
     "build:css": "tailwindcss -i ./input.css -o ./dist/output.css --minify",
     "dev:css": "tailwindcss -i ./input.css -o ./dist/output.css --watch"

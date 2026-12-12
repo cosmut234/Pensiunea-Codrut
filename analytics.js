@@ -139,12 +139,12 @@
 
   const labels = isEnglish ? {
     title: "Optional cookies",
-    text: "If you accept, Google Analytics measures visits, use of the availability form and contact clicks. You can refuse.",
+    text: "With your consent, Google Analytics measures visits, use of the availability form and contact clicks.",
     accept: "Accept", reject: "Refuse", settings: "Cookie settings", policy: "Privacy policy (Romanian)",
   } : {
     title: "Cookie-uri opționale",
-    text: "Dacă accepți, Google Analytics măsoară vizitele, utilizarea formularului de disponibilitate și clicurile de contact. Poți refuza.",
-    accept: "Acceptă", reject: "Refuză", settings: "Setări cookie-uri", policy: "Politica de confidențialitate",
+    text: "Cu acordul tău, Google Analytics măsoară vizitele, folosirea formularului și clicurile de contact.",
+    accept: "Acceptă", reject: "Refuză", settings: "Setări cookie-uri", policy: "Confidențialitate",
   };
 
   const banner = document.createElement("section");
@@ -160,11 +160,17 @@
   settings.textContent = labels.settings;
   settings.setAttribute("aria-controls", "cookie-preferences");
   banner.id = "cookie-preferences";
+  let openedFromSettings = false;
   const setBannerVisible = (visible) => {
     banner.hidden = !visible;
     settings.setAttribute("aria-expanded", String(visible));
+    if (!visible && openedFromSettings) {
+      openedFromSettings = false;
+      settings.focus({ preventScroll: true });
+    }
   };
   settings.addEventListener("click", () => {
+    openedFromSettings = true;
     setBannerVisible(true);
     banner.querySelector("button").focus();
   });
@@ -172,7 +178,6 @@
     saveChoice("granted");
     startAnalytics();
     setBannerVisible(false);
-    settings.focus({ preventScroll: true });
   });
   banner.querySelector("[data-cookie-reject]").addEventListener("click", () => {
     const withdrawalCanSurviveReload = saveChoice("denied");
@@ -189,10 +194,11 @@
     setBannerVisible(false);
     // Reload after withdrawal to unload Google's listeners and queued requests.
     if (enabled && withdrawalCanSurviveReload) { location.reload(); return; }
-    settings.focus({ preventScroll: true });
   });
   (document.querySelector("footer") || document.body).append(settings);
-  document.body.append(banner);
+  const main = document.querySelector("main");
+  if (main) main.before(banner);
+  else document.body.append(banner);
 
   const syncChoice = () => {
     const choice = readChoice();

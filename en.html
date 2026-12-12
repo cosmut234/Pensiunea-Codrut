@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light">
 
   <title>Guesthouse near Bran Castle | Pensiunea Codrut, Moieciu</title>
-  <meta name="description" content="Stay 5.4 km from Bran Castle: ensuite rooms, private parking, Wi-Fi, shared kitchen, garden and hot tub. Book Pensiunea Codrut directly.">
+  <meta name="description" content="Stay in Moieciu de Jos near Bran Castle with ensuite rooms, private parking, Wi-Fi, shared kitchen, garden and hot tub. Book Pensiunea Codrut directly.">
   <meta name="author" content="Pensiunea Codruț">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://pensiuneacodrut.com/en">
@@ -34,8 +34,12 @@
 
   <link rel="icon" type="image/jpeg" href="img/logo.jpg">
   <link rel="apple-touch-icon" href="img/logo.jpg">
-  <link rel="preload" as="image" href="img/hero.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="site.css?v=20261129-call">
+  <link rel="preload" as="image" media="(max-width: 600px) and (orientation: portrait)" type="image/avif" href="img/hero-portret-720.avif" imagesrcset="img/hero-portret-480.avif 480w, img/hero-portret-720.avif 720w" imagesizes="100vw" fetchpriority="high">
+  <link rel="preload" as="image" media="(min-width: 601px), (orientation: landscape)" href="img/hero.webp" imagesrcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero.webp 1920w" imagesizes="100vw" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="fonts/cormorant-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css?v=20261212">
+  <link rel="stylesheet" href="home.css?v=20261212">
+  <link rel="stylesheet" href="interactions.css?v=20261212">
 
   <script type="application/ld+json">
   {
@@ -125,40 +129,174 @@
 }
   </script>
 </head>
-<body class="home-page">
+<body class="home-page home-v2">
   <a class="skip-link" href="#continut">Skip to content</a>
   <header class="site-header" data-header>
     <nav class="nav-shell" aria-label="Main navigation">
-      <a class="brand" href="#home" aria-label="Pensiunea Codruț"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true" fill="none"><path d="M8 23.5 24 10l16 13.5V40H8V23.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M19 40V29h10v11M14 16V8h5v4" stroke="currentColor" stroke-width="1.7"/><path d="M33 8c4.2.6 6.8 3.2 7 7-4.1-.3-6.6-2.7-7-7Z" fill="currentColor" opacity=".7"/></svg><span>Pensiunea Codruț</span></a>
-      <div class="nav-links"><a href="#rooms">Rooms</a><a href="#amenities">Amenities</a><a href="#gallery">Photos</a><a href="#contact">Contact</a></div>
-      <div class="nav-actions"><a class="nav-language" href="/" lang="ro" hreflang="ro-RO" aria-label="Versiunea în limba română">RO</a><a class="nav-phone" href="tel:+40742599860">0742 599 860</a><a class="button nav-cta" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></div>
+      <a class="brand" href="#home" aria-label="Pensiunea Codruț"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a>
+      <div class="nav-links"><a href="#rooms">Rooms</a><a href="#amenities">Garden</a><a href="#gallery">Photos</a><a href="#guides">Local guide</a><a href="#contact">Contact</a></div>
+      <div class="nav-actions"><a class="nav-language" href="/" lang="ro" hreflang="ro-RO" aria-label="RO · Versiunea în limba română">RO</a><a class="nav-phone" href="tel:+40742599860">0742 599 860</a><a class="button nav-cta" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Availability</a></div>
       <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="meniu-mobil" data-menu-toggle><span></span><span></span></button>
     </nav>
   </header>
-  <div class="mobile-menu" id="meniu-mobil" data-mobile-menu hidden><a href="#rooms">Rooms</a><a href="#amenities">Amenities</a><a href="#gallery">Photos</a><a href="#contact">Contact</a><a class="nav-language" href="/" lang="ro" hreflang="ro-RO" aria-label="Versiunea în limba română">RO</a><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></div>
+  <div class="mobile-menu" id="meniu-mobil" data-mobile-menu hidden><a href="#rooms">Rooms</a><a href="#amenities">Amenities</a><a href="#gallery">Photos</a><a href="#guides">Local guide</a><a href="#contact">Contact</a><a href="tel:+40742599860">0742 599 860</a><a class="nav-language" href="/" lang="ro" hreflang="ro-RO" aria-label="RO · Versiunea în limba română">RO</a><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></div>
   <main id="continut">
-    <section class="hero" id="home" aria-labelledby="hero-title">
-      <picture class="hero-media"><img src="img/hero.webp" alt="Mountain scenery in Moieciu" width="1920" height="1275" fetchpriority="high"></picture>
-      <div class="hero-overlay" aria-hidden="true"></div>
-      <div class="shell hero-grid"><div class="hero-copy">
-        <h1 id="hero-title">Stay in Moieciu de Jos.<br><em>Room for your people.</em></h1><p class="hero-lead">A family-run guesthouse in the Bran–Moieciu area with a garden play area and an outdoor hot tub. Book a double room, a family room or the whole guesthouse.</p>
-        <div class="hero-actions"><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a><a class="button button--ghost" href="#rooms">See rooms &amp; rates</a></div>
-        <p class="hero-summary">Moieciu de Jos · Bran–Moieciu area</p>
-        <a class="hero-review" href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc" target="_blank" rel="noopener noreferrer">Read guest reviews on Google</a>
-      </div></div>
+    <section class="hero wave" id="home" aria-labelledby="hero-title">
+      <picture class="hero-media">
+        <source type="image/avif" media="(max-width: 600px) and (orientation: portrait)" srcset="img/hero-portret-480.avif 480w, img/hero-portret-720.avif 720w" sizes="100vw" width="720" height="1200">
+        <img src="img/hero.webp" srcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero.webp 1920w" sizes="100vw" alt="A path through the hayfields and barns of the Moieciu area" width="1920" height="1275" fetchpriority="high">
+      </picture>
+      <div class="hero-copy">
+        <p class="overline">Moieciu de Jos <span>•</span> Brașov</p>
+        <h1 id="hero-title">Beyond the hills,<br><em>together.<svg class="flourish" aria-hidden="true" viewBox="0 0 170 30"><path d="M1 22C35 2 56 33 104 13Q152 -7 169 10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></em></h1>
+        <div class="hero-actions"><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></div>
+      </div>
     </section>
-    <section class="section" id="rooms" aria-labelledby="rooms-title">
+
+    <section class="invitation spread" aria-labelledby="welcome-title">
+      <div>
+        <img class="hay" src="img/art/hay.webp" width="440" height="176" alt="">
+        <h2 id="welcome-title">Who’s coming<br>with you?</h2>
+        <nav class="chooser" aria-label="Choose your stay">
+          <a class="journal-link" href="#double">Just the two of you <span aria-hidden="true">↗</span></a>
+          <a class="journal-link" href="#family">With the kids <span aria-hidden="true">↗</span></a>
+          <a class="journal-link" href="#whole">The whole group <span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+      <div class="album">
+        <a class="print portrait" data-gallery-item href="img/camerad.webp"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 90vw, 32vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Family room with double bed and red sofa bed"></a>
+        <a class="print garden" data-gallery-item href="img/ext.webp"><img src="img/ext.webp" srcset="img/ext-720.webp 720w, img/ext.webp 1300w" sizes="(max-width: 760px) 90vw, 30vw" width="1300" height="975" loading="lazy" decoding="async" alt="Garden with hammock, swings and slide below the hillside"></a>
+      </div>
+    </section>
+
+    <section class="pause wave" aria-label="A moment in the hammock">
+      <img src="img/art/hammock.webp" srcset="img/art/hammock-960.webp 960w, img/art/hammock.webp 1920w" sizes="100vw" width="1920" height="640" alt="" loading="lazy">
+      <h2>Five more<br>minutes.</h2>
+      <small>AI illustration inspired by the garden hammock</small>
+    </section>
+
+    <section id="rooms" class="stays spread" aria-labelledby="rooms-title">
       <span class="anchor-alias" id="camere" aria-hidden="true"></span>
-      <div class="shell"><header class="section-heading"><h2 id="rooms-title">Choose your stay.</h2><p>Rooms for couples and families, or the whole guesthouse for your group.</p></header>
-      <div class="rooms-grid"><article class="room-card"><div class="room-media"><img src="img/cameras.webp" alt="Double room — Pensiunea Codruț" width="1300" height="1733" loading="lazy" decoding="async"></div><div class="room-content"><h3>Double room</h3><p>Balcony and private bathroom.</p><p class="room-capacity">2 guests</p><div class="room-bottom"><div class="room-price"><small>From</small><strong>240 RON</strong><small>/ room / night</small></div><a class="text-link" href="https://wa.me/40742599860?text=Hello%21%20I%20am%20interested%20in%20a%20double%20room%20at%20Pensiunea%20Codrut." target="_blank" rel="noopener noreferrer" data-booking="double">Check availability</a></div><a class="button button--primary room-call" href="tel:+40742599860">Call</a></div></article><article class="room-card"><div class="room-media"><img src="img/camerad.webp" alt="Family room — Pensiunea Codruț" width="1300" height="1733" loading="lazy" decoding="async"></div><div class="room-content"><h3>Family room</h3><p>Double bed, sofa bed, balcony and private bathroom.</p><p class="room-capacity">2 adults + 2 children</p><div class="room-bottom"><div class="room-price"><small>From</small><strong>320 RON</strong><small>/ room / night</small></div><a class="text-link" href="https://wa.me/40742599860?text=Hello%21%20I%20am%20interested%20in%20a%20family%20room%20at%20Pensiunea%20Codrut." target="_blank" rel="noopener noreferrer" data-booking="family">Check availability</a></div><a class="button button--primary room-call" href="tel:+40742599860">Call</a></div></article><article class="room-card"><div class="room-media"><img src="img/pensiune.webp" alt="Whole guesthouse — Pensiunea Codruț" width="1024" height="768" loading="lazy" decoding="async"></div><div class="room-content"><h3>Whole guesthouse</h3><p>All 11 rooms and shared spaces for your group.</p><p class="room-capacity">22 adults + 6 children · Minimum 2 nights</p><div class="room-bottom"><div class="room-price"><small>Rate</small><strong>On request</strong><small>for your dates</small></div><a class="text-link" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20a%20quote%20for%20the%20whole%20guesthouse." target="_blank" rel="noopener noreferrer" data-booking="whole">Check availability</a></div><a class="button button--primary room-call" href="tel:+40742599860">Call</a></div></article></div><p class="rooms-note">Starting rates per room per night. Final rate and availability are confirmed directly for your dates.</p><nav class="related-links" aria-label="More about your stay"><a href="/cazare-moieciu-cu-ciubar">Stay with a hot tub</a><a href="/cazare-familii-moieciu">Family stays</a><a href="/inchiriere-integrala-pensiune-moieciu">Whole-property stays</a></nav></div></section>
-    <section class="section section--cream" id="amenities" aria-labelledby="facilities-title">
-      <span class="anchor-alias" id="guesthouse" aria-hidden="true"></span><div class="shell experience-grid"><div class="experience-copy"><h2 id="facilities-title">More than a room.</h2><p>A family guesthouse with space to cook, play and spend time together. Enjoy the garden and covered terrace between trips into the Bran–Moieciu area.</p><ul class="facility-list"><li>Equipped shared kitchen</li><li>Private parking and Wi-Fi</li><li>Garden, barbecue and terrace</li><li>Children’s playground</li><li>Billiards, table tennis, air hockey</li><li>Outdoor hot tub</li></ul><p class="facility-note">Hot tub availability and conditions are confirmed for your stay.</p></div><figure class="facility-photo"><img src="img/ext.webp" alt="Guesthouse garden and terrace" width="1300" height="975" loading="lazy" decoding="async"><figcaption>A place to spend time together.</figcaption></figure></div></section>
-    <section class="section" id="gallery" aria-labelledby="gallery-title"><div class="shell"><header class="section-heading"><h2 id="gallery-title">Take a look around.</h2><p>Real photos of the guesthouse. Tap to enlarge.</p></header><div class="gallery-grid"><button class="gallery-item" type="button" data-gallery-item data-caption="Double room"><img src="img/camsim.webp" alt="Double room — Pensiunea Codruț" width="1300" height="1733" loading="lazy" decoding="async"><span class="gallery-label">Double room<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.8"/></svg></span></button><button class="gallery-item" type="button" data-gallery-item data-caption="Shared kitchen"><img src="img/buc.webp" alt="Shared kitchen — Pensiunea Codruț" width="1300" height="975" loading="lazy" decoding="async"><span class="gallery-label">Shared kitchen<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.8"/></svg></span></button><button class="gallery-item" type="button" data-gallery-item data-caption="Outdoor hot tub"><img src="img/ciubar.webp" alt="Outdoor hot tub — Pensiunea Codruț" width="1300" height="975" loading="lazy" decoding="async"><span class="gallery-label">Outdoor hot tub<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.8"/></svg></span></button><button class="gallery-item" type="button" data-gallery-item data-caption="Games room"><img src="img/biliard.webp" alt="Games room — Pensiunea Codruț" width="1300" height="975" loading="lazy" decoding="async"><span class="gallery-label">Games room<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke="currentColor" stroke-width="1.8"/></svg></span></button></div></div></section><dialog class="gallery-dialog" data-gallery-dialog aria-label="Enlarged photo"><img class="dialog-image" src="img/camsim.webp" alt="" width="1300" height="1733" data-dialog-image><div class="dialog-bar"><p class="dialog-caption" data-dialog-caption></p><button class="dialog-close" type="button" aria-label="Close photo" data-dialog-close>×</button></div></dialog>
-    <section class="section section--cream" id="guides" aria-labelledby="guides-title"><div class="shell guide-home-layout"><header class="section-heading"><h2 id="guides-title">Around Moieciu.</h2><p>A few ideas for your trip. Guides are in Romanian.</p></header><nav class="guide-links" aria-label="Local guides in Romanian"><a href="/atractii" lang="ro"><span>6 atracții în zona Bran–Moieciu</span><small>Locuri de vizitat</small><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7"/></svg></a><a href="/moieciuvsbran" lang="ro"><span>Moieciu sau Bran?</span><small>Cum alegi zona</small><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7"/></svg></a><a href="/trasee" lang="ro"><span>Plimbări și trasee cu familia</span><small>Idei în aer liber</small><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7"/></svg></a><a href="/weekend" lang="ro"><span>Un weekend în Moieciu</span><small>Un plan fără grabă</small><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7"/></svg></a><a href="/ciubar" lang="ro"><span>O seară la ciubăr</span><small>Ce să verifici înainte</small><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7"/></svg></a><a href="/family" lang="ro"><span>Vacanță cu copiii</span><small>Detalii care contează</small><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.7"/></svg></a></nav></div></section>
-    <section class="section" aria-labelledby="faq-title">
-      <div class="shell commercial-faq">
-        <h2 id="faq-title">Before you book</h2>
-        <div class="faq-list">
+      <header class="spread-heading">
+        <div><p class="overline">Stay in Moieciu de Jos</p>
+        <h2 id="rooms-title">Rooms and rates</h2></div>
+        <p>At Pensiunea Codruț near Bran, book a room for two, bring the kids or take the whole house. Tell us your dates and we’ll confirm the total for your stay.</p>
+      </header>
+      <article id="double" class="room-card">
+        <a class="print room-print" data-gallery-item href="img/camsim.webp"><img src="img/camsim.webp" srcset="img/camsim-720.webp 720w, img/camsim.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Double bedroom with wooden beams and a window by the bed"></a>
+        <div><h3>Double room</h3>
+          <p>For two guests, with a private bathroom and balcony.</p>
+          <a class="journal-link" href="/cazare-moieciu-cu-ciubar">Add a hot tub evening <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="rates">
+          <p>From <strong>240 RON</strong> per night</p>
+          <a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20am%20interested%20in%20a%20double%20room%20at%20Pensiunea%20Codrut." target="_blank" rel="noopener noreferrer" data-booking="double">Check availability</a>
+          <a class="phone-line" href="tel:+40742599860">Call · 0742 599 860</a>
+        </div>
+      </article>
+      <article id="family" class="room-card">
+        <div class="print room-print"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Family room with double bed and red sofa bed"></div>
+        <div><h3>Family room</h3>
+          <p>A double bed for the two of you and a sofa bed for two children. Private bathroom and balcony.</p>
+          <a class="journal-link" href="/cazare-familii-moieciu">Family stays <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="rates">
+          <p>From <strong>320 RON</strong> per night</p>
+          <a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20am%20interested%20in%20a%20family%20room%20at%20Pensiunea%20Codrut." target="_blank" rel="noopener noreferrer" data-booking="family">Check availability</a>
+          <a class="phone-line" href="tel:+40742599860">Call · 0742 599 860</a>
+        </div>
+      </article>
+      <article id="whole" class="room-card">
+        <a class="print room-print" data-gallery-item href="img/pensiune.webp"><img src="img/pensiune.webp" srcset="img/pensiune-560.webp 560w, img/pensiune.webp 1024w" sizes="(max-width: 760px) 92vw, 28vw" width="1024" height="768" loading="lazy" decoding="async" alt="Pensiunea Codruț and its wooden balconies"></a>
+        <div><h3>The whole guesthouse</h3>
+          <p>All 11 rooms and shared spaces for your group. Up to 22 adults and 6 children, for at least two nights.</p>
+          <a class="journal-link" href="/inchiriere-integrala-pensiune-moieciu">Whole-house stays <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="rates">
+          <p><strong>Price on request</strong></p>
+          <a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20a%20quote%20for%20the%20whole%20guesthouse." target="_blank" rel="noopener noreferrer" data-booking="whole">Check availability</a>
+          <a class="phone-line" href="tel:+40742599860">Call · 0742 599 860</a>
+        </div>
+      </article>
+      <p class="fine">Starting prices are per room per night. Private parking and Wi-Fi are available.</p>
+    </section>
+
+    <section class="morning" id="amenities" aria-labelledby="facilities-title">
+      <span class="anchor-alias" id="guesthouse"></span>
+      <a class="print veranda" data-gallery-item href="img/terasa.webp"><img src="img/terasa.webp" srcset="img/terasa-720.webp 720w, img/terasa.webp 1024w" sizes="(max-width: 760px) 100vw, 58vw" width="1024" height="768" loading="lazy" decoding="async" alt="Rocking chair and seats on the covered terrace"></a>
+      <div class="chapter">
+        <p class="overline">On the terrace</p>
+        <h2 id="facilities-title">Who’s making<br><em>coffee?</em></h2>
+        <p>The first one up puts the kettle on. The others drift in, still in slippers. Take your mugs out to the terrace and linger a little.</p>
+        <p>Use the shared kitchen to cook at your own pace. Breakfast is self-catered.</p>
+        <a class="journal-link" href="#gallery">See the kitchen and house <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="play spread" aria-labelledby="play-title">
+      <div class="chapter">
+        <h2 id="play-title">One more turn<br><em>on the slide.</em></h2>
+        <p>There are swings and a slide out in the garden. On rainy days, the indoor playroom has toys, little tables and a child-sized house.</p>
+        <a class="journal-link" href="/cazare-familii-moieciu">Plan your family stay <span aria-hidden="true">↗</span></a>
+      </div>
+      <a class="print playroom" data-gallery-item href="img/joaca.webp"><img src="img/joaca.webp" srcset="img/joaca-720.webp 720w, img/joaca.webp 1300w" sizes="(max-width: 760px) 94vw, 46vw" width="1300" height="975" loading="lazy" decoding="async" alt="Indoor playroom with toys, playhouse and low tables"></a>
+    </section>
+
+    <section class="evening spread" aria-labelledby="evening-title">
+      <a class="print tub" data-gallery-item href="img/ciubar.webp"><img src="img/ciubar.webp" srcset="img/ciubar-720.webp 720w, img/ciubar.webp 1300w" sizes="(max-width: 760px) 92vw, 53vw" width="1300" height="975" loading="lazy" decoding="async" alt="Covered wooden hot tub under the garden pergola"></a>
+      <div class="chapter">
+        <h2 id="evening-title">Evenings in<br>the garden<svg class="flourish" aria-hidden="true" viewBox="0 0 170 30"><path d="M1 22C35 2 56 33 104 13Q152 -7 169 10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></h2>
+        <p>Someone gets the barbecue going, someone else sets the table. If you’d like an evening in the outdoor hot tub, tell us which day you have in mind.</p>
+        <p>We confirm hot tub availability, preparation and cost separately.</p>
+        <a class="journal-link" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure" data-booking-hot-tub>Ask about the hot tub <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section id="gallery" class="photo-story spread" aria-labelledby="gallery-title">
+      <header class="spread-heading">
+        <h2 id="gallery-title">Around the guesthouse</h2>
+        <p>When everyone’s back together, there’s pool, table tennis or air hockey to play. Open any photo for the complete tour.</p>
+      </header>
+      <div class="mosaic">
+        <a class="print" data-gallery-item href="img/buc.webp"><img src="img/buc.webp" srcset="img/buc-720.webp 720w, img/buc.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Shared kitchen with a wooden table by the window"></a>
+        <a class="print" data-gallery-item href="img/cameras.webp"><img src="img/cameras.webp" srcset="img/cameras-720.webp 720w, img/cameras.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Double room with warm lighting and balcony door"></a>
+        <a class="print" data-gallery-item href="img/baie.webp"><img src="img/baie.webp" srcset="img/baie-720.webp 720w, img/baie.webp 1200w" sizes="(max-width: 760px) 80vw, 33vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
+        <a class="print" data-gallery-item href="img/biliard.webp"><img src="img/biliard.webp" srcset="img/biliard-720.webp 720w, img/biliard.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Pool, table tennis and air hockey in the games room"></a>
+        <a class="print" data-gallery-item href="img/gratar.webp"><img src="img/gratar.webp" srcset="img/gratar-720.webp 720w, img/gratar.webp 1300w" sizes="(max-width: 760px) 80vw, 33vw" width="1300" height="975" loading="lazy" decoding="async" alt="Outdoor brick barbecue and garden tables"></a>
+      </div>
+      <dialog class="gallery-dialog" data-gallery-dialog aria-label="Enlarged photo"><img class="dialog-image" alt="" width="1300" height="1733" data-dialog-image><div class="dialog-bar"><p class="dialog-caption" data-dialog-caption></p><button class="dialog-close" type="button" aria-label="Close photo" data-dialog-close>×</button></div></dialog>
+    </section>
+
+    <figure class="guest-note spread">
+      <blockquote cite="https://www.turistinfo.ro/moieciu/cazare-moieciu/pensiunea_codrut/reviews-pensiunea_codrut-c15251.html">“We had a great time, both us and the children.”</blockquote>
+      <figcaption>Madalina C · Family with young children · <a href="https://www.turistinfo.ro/moieciu/cazare-moieciu/pensiunea_codrut/reviews-pensiunea_codrut-c15251.html" target="_blank" rel="noopener noreferrer">TuristInfo, 11 October 2026 ↗</a> · Translated from Romanian</figcaption>
+    </figure>
+
+    <section class="valley" id="guides" aria-labelledby="guides-title">
+
+      <div class="trail spread">
+        <div><h2 id="guides-title">Out and about in<br>Bran–Moieciu</h2>
+          <a class="journal-link" href="/weekend">Plan a weekend here <span aria-hidden="true">↗</span></a>
+          <p class="fine">Local guides are written in Romanian.</p>
+        </div>
+        <img alt="" src="img/art/bran.webp" srcset="img/art/bran-700.webp 700w, img/art/bran.webp 1480w" sizes="(max-width: 760px) 98vw, 63vw" width="1480" height="617" loading="lazy">
+      </div>
+      <nav class="destinations spread" aria-label="Local guides">
+        <a class="journal-link" href="/weekend">A weekend in Moieciu <span aria-hidden="true">↗</span></a>
+        <a class="journal-link" href="/atractii">Bran Castle and five more stops <span aria-hidden="true">↗</span></a>
+        <a class="journal-link" href="/family">A day with the kids <span aria-hidden="true">↗</span></a>
+        <a class="journal-link" href="/trasee">Walks and hikes <span aria-hidden="true">↗</span></a>
+        <a class="journal-link" href="/moieciuvsbran">Bran or Moieciu? <span aria-hidden="true">↗</span></a>
+        <a class="journal-link" href="/ciubar">Planning a hot tub evening <span aria-hidden="true">↗</span></a>
+      </nav>
+    </section>
+
+    <section class="questions spread" aria-labelledby="faq-title">
+      <div>
+        <h2 id="faq-title">Before<br>you book</h2>
+        <a class="journal-link" href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc" target="_blank" rel="noopener noreferrer">Read guest reviews on Google <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="faq-list">
             <details>
               <summary>How much is a double room?</summary>
               <p>A double room starts at 240 RON per night and has a private bathroom and a balcony. Contact us for the rate for your dates.</p>
@@ -184,15 +322,35 @@
               <p>Call or message us on WhatsApp at +40 742 599 860 with your arrival and departure dates, party size and preferred room. We confirm your booking directly.</p>
             </details>
         </div>
+    </section>
+
+    <section class="booking-end section--forest" id="contact" aria-labelledby="contact-title">
+      <span class="anchor-alias" id="location"></span>
+      <div class="spread">
+        <svg class="crest" viewBox="0 0 580 55" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M0 49Q32 47 79 31T174 26Q190 30 215 21T258 15L273 20Q292 30 318 16L330 18L343 6L351 13Q371 28 391 27T441 21T487 27Q515 42 580 46"/>
+          <path d="M428 21V7l-6 10h12l-6-10M440 20V2l-7 12h14l-7-12M452 21V9l-5 9h10L452 9M418 24v-9l-4 6h8l-4-6" fill="currentColor"/>
+        </svg>
+        <h2 id="contact-title">When shall we expect you?</h2>
+        <p>Choose your dates and continue to WhatsApp. Your host will reply with availability and the total price.</p>
+        <div class="quick" data-quick-booking>
+          <label>Arrival<input type="date" name="arrival"></label>
+          <label>Departure<input type="date" name="departure"></label>
+          <label>Adults<select name="adults"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option></select></label>
+          <a class="button button--light" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a>
+        </div>
+        <address>Strada Principală nr. 418 · Moieciu de Jos, Brașov</address>
+        <div class="direct">
+          <a href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc" target="_blank" rel="noopener noreferrer">Google Maps <span aria-hidden="true">↗</span></a>
+          <a href="https://wa.me/40742599860" target="_blank" rel="noopener noreferrer">WhatsApp <span aria-hidden="true">↗</span></a>
+          <a href="tel:+40742599860">+40 742 599 860</a>
+        </div>
       </div>
     </section>
-    <section class="section section--forest" id="contact" aria-labelledby="contact-title">
-      <span class="anchor-alias" id="location" aria-hidden="true"></span>
-      <div class="shell contact-wrap"><div class="contact-copy"><h2 id="contact-title">Tell us when you’re coming.</h2><p>Send your dates, number of adults and children, and your preferred room type. We confirm availability and the final rate directly.</p><div class="contact-actions"><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a><a class="button button--ghost" href="tel:+40742599860">Call: 0742 599 860</a></div><p class="contact-note">Your booking is confirmed directly with the guesthouse.</p></div><aside class="contact-location"><h3>Find us in Moieciu de Jos</h3><address>Strada Principală nr. 418<br>Moieciu de Jos, Brașov</address><a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc" target="_blank" rel="noopener noreferrer">Open Google Maps</a><p>In the Bran–Moieciu area, near the Bucegi and Piatra Craiului mountains.</p></aside></div>
-    </section>
   </main>
-  <footer class="site-footer"><div class="shell"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true" fill="none"><path d="M8 23.5 24 10l16 13.5V40H8V23.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M19 40V29h10v11M14 16V8h5v4" stroke="currentColor" stroke-width="1.7"/><path d="M33 8c4.2.6 6.8 3.2 7 7-4.1-.3-6.6-2.7-7-7Z" fill="currentColor" opacity=".7"/></svg><span>Pensiunea Codruț</span></a><p>Rooms for couples, families and groups in Moieciu de Jos.</p></div><div class="footer-column"><h3>Explore</h3><ul><li><a href="#rooms">Rooms &amp; rates</a></li><li><a href="#guides">Local guides</a></li><li><a href="/">Română</a></li></ul></div><div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a class="" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="/gdpr">Privacy policy</a></li></ul></div><div class="footer-column"><h3>Consumer protection</h3><a class="anpc-link" href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer"><img src="img/anpc.png" alt="ANPC – Soluționarea alternativă a litigiilor" width="880" height="320" loading="lazy"></a></div></div><div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104717</span><div class="social-links"><a class="" href="https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/" target="_blank" rel="noopener noreferrer">Facebook</a><a class="" href="https://www.instagram.com/pensiunea_codrut_moieciudejos/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></div></footer>
-  <div class="mobile-actions" aria-label="Quick contact"><a class="button button--outline" href="tel:+40742599860">Call</a><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></div>
-  <script src="analytics.js?v=20261203" defer></script><script src="site.js?v=20261203" defer></script>
+  <footer class="site-footer"><div class="shell"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a><p>Rooms for couples, families and groups in Moieciu de Jos.</p></div><div class="footer-column"><h3>Explore</h3><ul><li><a href="#rooms">Rooms &amp; rates</a></li><li><a href="#guides">Local guides</a></li><li><a href="/">Română</a></li></ul></div><div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a class="" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="/gdpr">Privacy policy</a></li></ul></div><div class="footer-column"><h3>Consumer protection</h3><a class="anpc-link" href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer"><img src="img/anpc.png" alt="ANPC – Soluționarea alternativă a litigiilor" width="880" height="320" loading="lazy"></a></div></div><div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104717</span><div class="social-links"><a class="" href="https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/" target="_blank" rel="noopener noreferrer">Facebook</a><a class="" href="https://www.instagram.com/pensiunea_codrut_moieciudejos/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></div></footer>
+  <nav class="mobile-actions" aria-label="Quick contact"><a class="button button--outline" href="tel:+40742599860">Call</a><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></nav>
+  <script src="analytics.js?v=20261212" defer></script><script src="site.js?v=20261212" defer></script>
+  <script src="motion.js?v=20261212" defer></script>
 </body>
 </html>

@@ -3,8 +3,18 @@ Allow: /
 Disallow: /node_modules/
 Disallow: /vendor/
 
-# Acces pentru căutarea ChatGPT; regulile pentru antrenare rămân neschimbate.
+# Acces pentru motoarele de căutare.
+User-agent: Googlebot
 User-agent: OAI-SearchBot
+User-agent: PerplexityBot
+Allow: /
+Disallow: /node_modules/
+Disallow: /vendor/
+
+# Antrenarea modelelor și utilizările suplimentare acoperite de Google-Extended.
+# Păstrăm permisiunile anterioare, separat de accesul pentru căutare.
+User-agent: GPTBot
+User-agent: Google-Extended
 Allow: /
 Disallow: /node_modules/
 Disallow: /vendor/
