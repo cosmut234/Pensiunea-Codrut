@@ -20,11 +20,25 @@ const pages = [
 const errors = [];
 const sources = new Map(pages.map((page) => [page, readFileSync(resolve(root, page), "utf8")]));
 const sitemap = readFileSync(resolve(root, "sitemap.xml"), "utf8");
+const taxId = "22104797";
+const titles = new Set();
+const descriptions = new Set();
 
 const count = (source, pattern) => (source.match(pattern) || []).length;
 
 for (const page of pages) {
   const html = sources.get(page);
+  const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
+  const description = html.match(/<meta name="description" content="([^"]+)"/i)?.[1]?.trim();
+  if (!title || titles.has(title)) errors.push(`${page}: missing or duplicate page title`);
+  if (!description || descriptions.has(description)) errors.push(`${page}: missing or duplicate description`);
+  titles.add(title);
+  descriptions.add(description);
+  const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1];
+  if (!footer?.includes(`CUI ${taxId}`)) errors.push(`${page}: check the business tax ID in the footer`);
+  if (page === "gdpr.html" && !html.replace(/<[^>]+>/g, "").includes(`(CUI) ${taxId}`)) {
+    errors.push(`${page}: check the privacy policy tax ID`);
+  }
   const canonical = "https://pensiuneacodrut.com/" + (page === "index.html" ? "" : page.slice(0, -5));
   if (!html.includes(`rel="canonical" href="${canonical}"`)) errors.push(`${page}: unexpected canonical URL`);
   const noindex = /<meta\b[^>]*name="robots"[^>]*content="[^"]*noindex/i.test(html);
@@ -46,6 +60,9 @@ for (const page of pages) {
   for (const [, rawJson] of jsonLdBlocks) {
     try {
       const graph = JSON.parse(rawJson)["@graph"] || [];
+      for (const business of graph.filter(node => node["@type"] === "LodgingBusiness")) {
+        if (business.taxID !== taxId) errors.push(`${page}: check the LodgingBusiness taxID`);
+      }
       for (const article of graph.filter(node => node["@type"] === "BlogPosting")) {
         const trailId = article.mainEntityOfPage?.breadcrumb?.["@id"];
         if (article.breadcrumb || !trailId || !graph.some(node => node["@type"] === "BreadcrumbList" && node["@id"] === trailId)) {

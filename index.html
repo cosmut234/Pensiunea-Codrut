@@ -37,7 +37,7 @@
   <link rel="preload" as="image" media="(min-width: 601px), (orientation: landscape)" href="img/hero.webp" imagesrcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero.webp 1920w" imagesizes="100vw" type="image/webp" fetchpriority="high">
   <link rel="preload" href="fonts/cormorant-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css?v=20261212">
-  <link rel="stylesheet" href="home.css?v=20261212-3">
+  <link rel="stylesheet" href="home.css?v=20261213">
   <link rel="stylesheet" href="interactions.css?v=20261212">
 
   <script type="application/ld+json">
@@ -49,10 +49,14 @@
       "@id": "https://pensiuneacodrut.com/#pensiune",
       "name": "Pensiunea Codruț",
       "alternateName": "Pensiunea Codrut Moieciu",
+      "description": "Pensiune în Moieciu de Jos, lângă Bran, cu 8 camere duble și 3 camere de familie, bucătărie comună, loc de joacă în curte, cameră de joacă și ciubăr la cerere.",
       "url": "https://pensiuneacodrut.com/",
       "image": [
         "https://pensiuneacodrut.com/img/ext.webp",
         "https://pensiuneacodrut.com/img/pensiune.webp",
+        "https://pensiuneacodrut.com/img/camerad.webp",
+        "https://pensiuneacodrut.com/img/ciubar.webp",
+        "https://pensiuneacodrut.com/img/joaca.webp",
         "https://pensiuneacodrut.com/img/terasa.webp"
       ],
       "logo": "https://pensiuneacodrut.com/img/logo.jpg",
@@ -60,6 +64,7 @@
       "email": "pensiuneacodrut@yahoo.com",
       "priceRange": "De la 240 RON / cameră / noapte; tariful final se confirmă direct",
       "numberOfRooms": 11,
+      "taxID": "22104797",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "Strada Principală nr. 418",
@@ -75,6 +80,11 @@
       },
       "hasMap": "https://www.google.com/maps/search/?api=1&query=Pensiunea+Codrut+Moieciu&query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc",
       "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Cameră de joacă pentru copii",
+          "value": true
+        },
         {
           "@type": "LocationFeatureSpecification",
           "name": "Wi-Fi gratuit",
@@ -102,6 +112,7 @@
         }
       ],
       "sameAs": [
+        "https://www.turistinfo.ro/moieciu/cazare-moieciu/pensiunea_codrut-c15251.html",
         "https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/",
         "https://www.instagram.com/pensiunea_codrut_moieciudejos/"
       ]
@@ -152,8 +163,7 @@
         <img src="img/hero.webp" srcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero.webp 1920w" sizes="100vw" alt="Potecă printre fânețele și șurile din zona Moieciu" width="1920" height="1275" fetchpriority="high">
       </picture>
       <div class="hero-copy">
-        <p class="overline">Moieciu de Jos <span>•</span> Brașov</p>
-        <h1 id="hero-title">Dincolo de deal,<br><em>împreună.<svg class="flourish" aria-hidden="true" viewBox="0 0 170 30"><path d="M1 22C35 2 56 33 104 13Q152 -7 169 10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></em></h1>
+        <h1 id="hero-title"><span class="overline">Cazare în Moieciu de Jos</span> Dincolo de deal,<br><em>împreună.<svg class="flourish" aria-hidden="true" viewBox="0 0 170 30"><path d="M1 22C35 2 56 33 104 13Q152 -7 169 10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></em></h1>
         <div class="hero-actions"><a class="button button--primary" href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20A%C8%99%20dori%20s%C4%83%20verific%20disponibilitatea%20la%20Pensiunea%20Codru%C8%9B.%0APerioada%20%28sosire%20%E2%80%93%20plecare%29%3A%20%0APersoane%20%28adul%C8%9Bi%20%C8%99i%20copii%29%3A%20" target="_blank" rel="noopener noreferrer" data-booking="unsure">Verifică disponibilitatea</a></div>
       </div>
     </section>
@@ -182,15 +192,15 @@
     <section id="camere" class="stays spread" aria-labelledby="rooms-title">
       <span class="anchor-alias" id="rooms" aria-hidden="true"></span>
       <header class="spread-heading">
-        <div><p class="overline">Cazare în Moieciu de Jos</p>
+        <div><p class="overline">Pensiunea Codruț · lângă Bran</p>
         <h2 id="rooms-title">Camere și tarife</h2></div>
-        <p>La Pensiunea Codruț, lângă Bran, puteți veni în doi, cu copiii sau cu tot grupul. Spuneți-ne datele, iar noi vă confirmăm prețul pentru întregul sejur.</p>
+        <p>La noi, în Moieciu de Jos, puteți rezerva o cameră sau toată pensiunea. De la poarta noastră până la Castelul Bran sunt aproximativ 5,5 km cu mașina.</p>
       </header>
       <article id="double" class="room-card">
         <a class="print room-print" data-gallery-item href="img/camsim.webp"><img src="img/camsim.webp" srcset="img/camsim-720.webp 720w, img/camsim.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Camera dublă cu grinzi de lemn și pat lângă fereastră"></a>
         <div><h3>Camera dublă</h3>
-          <p>Pentru două persoane. Aveți baie proprie și balcon.</p>
-          <a class="journal-link" href="/cazare-moieciu-cu-ciubar">O seară la ciubăr <span aria-hidden="true">↗</span></a>
+          <p>O cameră de 14 m² pentru două persoane, cu baie proprie și balcon.</p>
+          <a class="journal-link" href="/cazare-moieciu-cu-ciubar">Cazare cu ciubăr <span aria-hidden="true">↗</span></a>
         </div>
         <div class="rates">
           <p>De la <strong>240 lei</strong> pe noapte</p>
@@ -201,7 +211,7 @@
       <article id="family" class="room-card">
         <div class="print room-print"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Pat dublu și canapea extensibilă roșie în camera de familie"></div>
         <div><h3>Camera de familie</h3>
-          <p>Un pat dublu pentru voi și o canapea extensibilă pentru cei doi copii. Baie proprie și balcon.</p>
+          <p>O cameră de 17 m² cu pat dublu, canapea extensibilă pentru doi copii, baie proprie și balcon.</p>
           <a class="journal-link" href="/cazare-familii-moieciu">Cazare cu copiii <span aria-hidden="true">↗</span></a>
         </div>
         <div class="rates">
@@ -213,8 +223,8 @@
       <article id="whole" class="room-card">
         <a class="print room-print" data-gallery-item href="img/ext.webp"><img src="img/ext.webp" srcset="img/ext-720.webp 720w, img/ext.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Hamac, leagăne și tobogan în curtea pensiunii, la poalele dealului"></a>
         <div><h3>Toată pensiunea</h3>
-          <p>Cele 11 camere și spațiile comune, doar pentru grupul vostru. Până la 22 de adulți și 6 copii, minimum două nopți.</p>
-          <a class="journal-link" href="/inchiriere-integrala-pensiune-moieciu">Cum închiriezi integral <span aria-hidden="true">↗</span></a>
+          <p>8 camere duble și 3 camere de familie, pentru până la 22 de adulți și 6 copii. Închiriere integrală pentru minimum două nopți.</p>
+          <a class="journal-link" href="/inchiriere-integrala-pensiune-moieciu">Închiriere integrală <span aria-hidden="true">↗</span></a>
         </div>
         <div class="rates">
           <p><strong>Ofertă la cerere</strong></p>
@@ -246,7 +256,7 @@
       <div class="chapter">
         <h2 id="play-title">Încă o tură<br><em>pe tobogan.</em></h2>
         <p>Afară îi așteaptă leagănele și toboganul. Dacă îi prinde ploaia, copiii au o cameră cu jucării, măsuțe și o căsuță cât ei de mare.</p>
-        <a class="journal-link" href="/cazare-familii-moieciu">Vino cu copiii <span aria-hidden="true">↗</span></a>
+        <a class="journal-link" href="/cazare-familii-moieciu">Unde se joacă cei mici <span aria-hidden="true">↗</span></a>
       </div>
       <a class="print playroom" data-gallery-item href="img/joaca.webp"><img src="img/joaca.webp" srcset="img/joaca-720.webp 720w, img/joaca.webp 1300w" sizes="(max-width: 760px) 94vw, 46vw" width="1300" height="975" loading="lazy" decoding="async" alt="Căsuță, jucării și mese pentru copii în camera de joacă"></a>
     </section>
@@ -317,8 +327,12 @@
       </div>
       <div class="faq-list">
             <details>
-              <summary>Unde se află pensiunea față de Castelul Bran?</summary>
-              <p>Pensiunea Codruț se află în Moieciu de Jos. Dacă plănuiești o vizită la Castelul Bran, poți <a href="/atractii#castelul-bran">consulta ghidul nostru</a> pentru acces și sursa oficială a programului.</p>
+              <summary>Cât de departe este Castelul Bran?</summary>
+              <p>De la Pensiunea Codruț până la Castelul Bran sunt aproximativ 5,4–5,8 km cu mașina, în funcție de traseu. Vezi <a href="/moieciuvsbran#drumul-spre-castel">drumul și parcarea din Bran</a> și <a href="/atractii#castelul-bran">cum planifici vizita la castel</a>.</p>
+            </details>
+            <details>
+              <summary>Ce adresă introduc în GPS?</summary>
+              <p>Alege <a href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc">Pensiunea Codruț din Moieciu de Jos</a>, județul Brașov. Suntem pe Strada Principală nr. 418, afișată pe hartă și ca DJ112F 418. Ai loc de parcare în curte.</p>
             </details>
             <details>
               <summary>Cât costă o cameră pentru două persoane?</summary>
@@ -326,7 +340,7 @@
             </details>
             <details>
               <summary>Ce cameră putem rezerva cu doi copii?</summary>
-              <p>Camera de familie are pat dublu și canapea extensibilă pentru 2 adulți și 2 copii. Tariful pornește de la 320 lei pe cameră și pe noapte. Copiii au loc de joacă în curte.</p>
+              <p>Camera de familie are pat dublu și canapea extensibilă pentru 2 adulți și 2 copii. Tariful pornește de la 320 lei pe cameră și pe noapte. Vezi <a href="/cazare-familii-moieciu">camera și locurile de joacă din curte și din casă</a>.</p>
             </details>
             <details>
               <summary>Putem găti la pensiune?</summary>
@@ -338,7 +352,7 @@
             </details>
             <details>
               <summary>Putem închiria toată pensiunea pentru un grup?</summary>
-              <p>Da, pentru minimum două nopți. Aveți camerele și spațiile comune pentru grupul vostru. Trimite perioada și numărul de adulți și copii ca să primești o ofertă.</p>
+              <p>Da, pentru minimum două nopți. Aveți camerele și spațiile comune doar pentru voi. Vezi <a href="/inchiriere-integrala-pensiune-moieciu#repartizare">cum puteți împărți camerele într-un grup de 20 de adulți</a>.</p>
             </details>
             <details>
               <summary>Cum verific dacă sunt camere libere?</summary>
@@ -371,7 +385,7 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="shell"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#acasa"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a><p>Camere pentru cupluri, familii și grupuri, în Moieciu de Jos.</p></div><div class="footer-column"><h3>Descoperă</h3><ul><li><a href="#camere">Camere și tarife</a></li><li><a href="#ghiduri">Ghid local</a></li><li><a href="/en">English</a></li></ul></div><div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a class="" href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20A%C8%99%20dori%20s%C4%83%20verific%20disponibilitatea%20la%20Pensiunea%20Codru%C8%9B.%0APerioada%20%28sosire%20%E2%80%93%20plecare%29%3A%20%0APersoane%20%28adul%C8%9Bi%20%C8%99i%20copii%29%3A%20" target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="/gdpr">Confidențialitate</a></li></ul></div><div class="footer-column"><h3>Protecția consumatorului</h3><a class="anpc-link" href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer"><img src="img/anpc.png" alt="ANPC – Soluționarea alternativă a litigiilor" width="880" height="320" loading="lazy"></a></div></div><div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104717</span><div class="social-links"><a class="" href="https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/" target="_blank" rel="noopener noreferrer">Facebook</a><a class="" href="https://www.instagram.com/pensiunea_codrut_moieciudejos/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></div></footer>
+  <footer class="site-footer"><div class="shell"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#acasa"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a><p>Camere pentru cupluri, familii și grupuri, în Moieciu de Jos.</p></div><div class="footer-column"><h3>Descoperă</h3><ul><li><a href="#camere">Camere și tarife</a></li><li><a href="#ghiduri">Ghid local</a></li><li><a href="/en">English</a></li></ul></div><div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a class="" href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20A%C8%99%20dori%20s%C4%83%20verific%20disponibilitatea%20la%20Pensiunea%20Codru%C8%9B.%0APerioada%20%28sosire%20%E2%80%93%20plecare%29%3A%20%0APersoane%20%28adul%C8%9Bi%20%C8%99i%20copii%29%3A%20" target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="/gdpr">Confidențialitate</a></li></ul></div><div class="footer-column"><h3>Protecția consumatorului</h3><a class="anpc-link" href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer"><img src="img/anpc.png" alt="ANPC – Soluționarea alternativă a litigiilor" width="880" height="320" loading="lazy"></a></div></div><div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104797</span><div class="social-links"><a class="" href="https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/" target="_blank" rel="noopener noreferrer">Facebook</a><a class="" href="https://www.instagram.com/pensiunea_codrut_moieciudejos/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></div></footer>
   <nav class="mobile-actions" aria-label="Contact rapid"><a class="button button--outline" href="tel:+40742599860">Sună</a><a class="button button--primary" href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20A%C8%99%20dori%20s%C4%83%20verific%20disponibilitatea%20la%20Pensiunea%20Codru%C8%9B.%0APerioada%20%28sosire%20%E2%80%93%20plecare%29%3A%20%0APersoane%20%28adul%C8%9Bi%20%C8%99i%20copii%29%3A%20" target="_blank" rel="noopener noreferrer" data-booking="unsure">Verifică disponibilitatea</a></nav>
   <script src="analytics.js?v=20261212" defer></script><script src="site.js?v=20261212" defer></script>
   <script src="motion.js?v=20261212-3" defer></script>
