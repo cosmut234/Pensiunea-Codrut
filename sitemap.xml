@@ -1,51 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://pensiuneacodrut.com/</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/pensiune.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/camsim.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/camerad.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ciubar.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/terasa.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/buc.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/cameras.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/baie.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/gratar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/en</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/pensiune.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/camsim.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/camerad.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ciubar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/tarife-cazare-moieciu</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/camsim.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/camerad.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/cazare-moieciu-cu-ciubar</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ciubar.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/cameras.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/terasa.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/cazare-familii-moieciu</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/camerad.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/buc.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/inchiriere-integrala-pensiune-moieciu</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/pensiune.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/buc.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/atractii</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/knock-on-the-door-of.jpg</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/ciubar</loc>
     <lastmod>2026-12-12</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ciubar.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/gratar.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/family</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/buc.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/moieciuvsbran</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/pensiune.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/trasee</loc>
     <lastmod>2026-12-12</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/hero.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://pensiuneacodrut.com/weekend</loc>
     <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/ext.webp</image:loc></image:image>
+    <image:image><image:loc>https://pensiuneacodrut.com/img/terasa.webp</image:loc></image:image>
   </url>
 </urlset>

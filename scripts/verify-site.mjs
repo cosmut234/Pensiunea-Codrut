@@ -21,6 +21,11 @@ const pages = [
 const errors = [];
 const sources = new Map(pages.map((page) => [page, readFileSync(resolve(root, page), "utf8")]));
 const sitemap = readFileSync(resolve(root, "sitemap.xml"), "utf8");
+const imageMap = new Map([...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)]
+  .map(([, url, entry]) => [url, [...entry.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(match => match[1])]));
+if (!sitemap.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"')) {
+  errors.push("sitemap.xml: missing Google image sitemap namespace");
+}
 const taxId = "22104797";
 const titles = new Set();
 const descriptions = new Set();
@@ -47,6 +52,17 @@ for (const page of pages) {
     errors.push(`${page}: check indexing policy and sitemap membership`);
   }
 
+  const photos = imageMap.get(canonical) || [];
+  if (!noindex && (!photos.length || new Set(photos).size !== photos.length)) {
+    errors.push(page + ": check missing or duplicate sitemap images");
+  }
+  for (const photo of photos) {
+    const file = photo.replace("https://pensiuneacodrut.com/", "");
+    if (!file.startsWith("img/") || !html.includes('<img src="' + file + '"')) {
+      errors.push(page + ": sitemap must reference a photo on this page: " + photo);
+    }
+  }
+
   for (const [label, pattern] of [
     ["<head>", /<head(?:\s[^>]*)?>/gi],
     ["<body>", /<body(?:\s[^>]*)?>/gi],
@@ -61,6 +77,12 @@ for (const page of pages) {
   for (const [, rawJson] of jsonLdBlocks) {
     try {
       const graph = JSON.parse(rawJson)["@graph"] || [];
+      for (const webPage of graph.filter(node => node["@type"] === "WebPage")) {
+        const image = webPage.primaryImageOfPage?.url;
+        if (!noindex && (!photos.includes(image) || !html.includes('property="og:image" content="' + image + '"'))) {
+          errors.push(page + ": check the main photo in structured data, Open Graph and the sitemap");
+        }
+      }
       for (const business of graph.filter(node => node["@type"] === "LodgingBusiness")) {
         if (business.taxID !== taxId) errors.push(`${page}: check the LodgingBusiness taxID`);
       }
@@ -161,4 +183,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Site verificat: ${pages.length} pagini, JSON-LD, resurse, ancore și linkuri directe de contact.`);
+console.log(`Site verificat: ${pages.length} pagini, JSON-LD, sitemap cu fotografii, resurse, ancore și linkuri directe de contact.`);

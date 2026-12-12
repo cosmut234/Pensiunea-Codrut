@@ -12,7 +12,6 @@
 .rate-table a, .room-choice a { color: var(--bronze); text-decoration: underline; }
 .rate-table a:hover, .room-choice a:hover { color: var(--pine); }
 .commercial-hero .hero-actions { column-gap: 1.5rem; }
-.commercial-page main .commercial-hero-media img { aspect-ratio: 4 / 5; }
 #calculator p { max-width: 46ch; }
 #calculator p + p { margin-top: 1rem; }
 .stay-budget {
@@ -47,7 +46,6 @@ main .room-choice { padding-top: 0; }
   #calculator p { max-width: 65ch; }
 }
 @media (max-width: 720px) {
-  .commercial-page main .commercial-hero-media img { aspect-ratio: 4 / 3; object-position: 50% 56%; }
   .rate-table { font-size: .94rem; }
   .rate-table td { font-size: 1.08rem; }
   .commercial-hero .hero-actions { justify-content: center; }

@@ -107,6 +107,24 @@ async function checkRates(context, base) {
   await page.close();
 }
 
+async function checkGallery(page) {
+  const photos = page.locator('a[data-gallery-item]');
+  const viewer = page.locator('[data-gallery-dialog]');
+  const full = viewer.locator('[data-dialog-image]');
+  assert.equal(await full.getAttribute('src'), null, 'No full image before opening the gallery');
+  await photos.first().click();
+  assert(await viewer.isVisible());
+  assert.equal(await full.evaluate(img => img.src), await photos.first().evaluate(link => link.href));
+  await full.evaluate(image => image.decode());
+  assert.equal(await full.getAttribute('alt'), await photos.first().locator('img').getAttribute('alt'));
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await full.evaluate(img => img.src), await photos.last().evaluate(link => link.href));
+  await viewer.getByRole('button', { name: 'Fotografia următoare' }).click();
+  assert.equal(await viewer.locator('.gallery-controls span').textContent(), `1 / ${await photos.count()}`);
+  await page.keyboard.press('Escape');
+  assert(await photos.first().evaluate(link => link === document.activeElement));
+}
+
 async function checkMobileBookingAndGallery(context, base) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 640 });
@@ -120,19 +138,7 @@ async function checkMobileBookingAndGallery(context, base) {
   await page.keyboard.press('Escape');
   assert(await menu.evaluate(button => button === document.activeElement));
 
-  const photos = page.locator('a[data-gallery-item]');
-  const viewer = page.locator('[data-gallery-dialog]');
-  const full = viewer.locator('[data-dialog-image]');
-  assert.equal(await full.getAttribute('src'), null, 'No full image before opening the gallery');
-  await photos.first().click();
-  assert(await viewer.isVisible());
-  assert.equal(await full.evaluate(img => img.src), await photos.first().evaluate(link => link.href));
-  await page.keyboard.press('ArrowLeft');
-  assert.equal(await full.evaluate(img => img.src), await photos.last().evaluate(link => link.href));
-  await viewer.getByRole('button', { name: 'Fotografia următoare' }).click();
-  assert.equal(await viewer.locator('.gallery-controls span').textContent(), `1 / ${await photos.count()}`);
-  await page.keyboard.press('Escape');
-  assert(await photos.first().evaluate(link => link === document.activeElement));
+  await checkGallery(page);
   await bar.waitFor({ state: 'visible' });
 
   const quick = page.locator('[data-quick-booking]');
@@ -314,6 +320,7 @@ async function checkMobileBookingAndGallery(context, base) {
       assert.equal(await page.locator('form').count(), 0, `Direct contact without a form on ${path}`);
       assert.equal(await page.locator('.mobile-actions a[href^="https://wa.me/40742599860"]').count(), 1, `Mobile WhatsApp opens directly on ${path}`);
       assert.equal(await page.locator('.mobile-actions a[href="tel:+40742599860"]').count(), 1, `Mobile telephone opens directly on ${path}`);
+      if (await page.locator('body.commercial-page').count()) await checkGallery(page);
       if (await page.locator('body.article-page, body.guide-page, body.commercial-page').count()) {
         assert.equal(await page.locator('[data-header]').evaluate(header => header.classList.contains('is-scrolled')), true, `Solid header at the top of ${path}`);
       }

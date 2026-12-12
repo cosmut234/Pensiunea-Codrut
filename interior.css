@@ -82,6 +82,12 @@ main :is(.commercial-hero, .guide-hero) h1 {
 
 /* The original photographs retain their aspect ratio wherever possible. */
 main figure { margin: 0; }
+.commercial-page figure [data-gallery-item] { display: block; cursor: zoom-in; }
+.commercial-page figure [data-gallery-item]:focus-visible { outline-offset: 6px; }
+.commercial-page .commercial-hero-media img[height="1733"] { aspect-ratio: 4 / 5; }
+@media (max-width: 720px) {
+  .commercial-page .commercial-hero-media img[height="1733"] { aspect-ratio: 4 / 3; object-position: 50% 56%; }
+}
 main :is(.commercial-hero-media, .guide-hero figure, .commercial-gallery, .guide-figure) img {
   display: block;
   width: 100%;
