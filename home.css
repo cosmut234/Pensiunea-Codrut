@@ -45,7 +45,7 @@
 .play, .evening, .trail, .questions { display: grid; align-items: center; grid-template-columns: 35% 1fr; gap: 5%; }
 .invitation {
   --postcard: clamp(240px, 30vw, 390px);
-  padding-block: clamp(48px, 6vw, 90px) var(--space); overflow: clip; text-align: center;
+  padding-bottom: var(--space); overflow-x: clip; text-align: center;
 }
 .invitation h2 { position: relative; margin-inline: auto; width: fit-content; max-width: 90%; font-style: italic; color: var(--pine); }
 .invitation h2::after {
@@ -68,7 +68,7 @@
   overflow: visible; padding: clamp(36px, 4vw, 60px) 0 clamp(58px, 6vw, 90px);
   touch-action: pan-y pinch-zoom; user-select: none;
 }
-.postcards.is-ready a {
+.postcards.is-ready [data-postcard] {
   grid-area: 1 / 1; visibility: hidden; opacity: 0;
   transform: translateY(10%) scale(.78);
   transition: transform .48s cubic-bezier(.22,.7,.25,1), opacity .32s, visibility .48s;
@@ -82,10 +82,19 @@
 .postcard-controls button { display: grid; place-items: center; width: 58px; height: 46px; background: none; border: 0; }
 .postcard-controls button::before { content: ""; width: 44px; height: 22px; background: url("img/art/arrow.svg") center / contain no-repeat; }
 .postcard-controls button:first-child { transform: scaleX(-1); }
+.postcard-share:not([hidden]) {
+  display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  min-height: 46px; gap: 0 .24em; padding: 6px 0; color: var(--forest-700);
+  font: 500 1.38rem/1.2 var(--serif); border-bottom: 1px solid var(--rule);
+}
+.postcard-share svg { margin-right: .18em; transform: rotate(-24deg); }
+.postcard-share span { font: 500 .85rem/1.5 var(--sans); margin-left: .2em; }
+.postcard-share:hover { color: var(--pine); border-color: currentColor; }
 @media (hover: hover) {
   .postcard-controls button:hover::before { translate: 4px; }
 }
-.invitation p { max-width: min(90%, 62ch); margin: 24px auto 12px; text-wrap: balance; }
+.stay-intro { padding-block: clamp(36px, 4vw, 64px); text-align: center; }
+.stay-intro p { max-width: min(90%, 62ch); margin: 0 auto 12px; text-wrap: balance; }
 .chooser { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 clamp(20px, 3vw, 52px); margin-inline: 5%; }
 .chooser a {
   display: flex; align-items: center; min-height: 44px; font: 500 clamp(1.3rem, 2vw, 1.85rem)/1.2 var(--serif);
@@ -121,7 +130,10 @@ a.print { cursor: zoom-in; }
   display: grid; grid-template-columns: 27% minmax(0,1fr) minmax(234px,23%); gap: 5%; align-items: center;
   border-top: 1px solid var(--line); padding-block: clamp(24px, 3vw, 50px);
 }
-.room-print { aspect-ratio: 1.25; }
+.room-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; min-width: 0; }
+.room-gallery .print:focus-visible { z-index: 1; }
+.room-gallery .print:not(.room-print) { aspect-ratio: 1.5; }
+.room-print { grid-column: 1 / -1; aspect-ratio: 1.25; }
 .room-card :is(h3,p) { margin-bottom: .7rem; }
 .room-card .journal-link { font-size: 1.33rem; }
 .rates { text-align: center; }
@@ -145,10 +157,26 @@ a.print { cursor: zoom-in; }
 .tub { aspect-ratio: 1.32; }
 .mosaic { display: grid; grid-template-columns: 1.28fr 1fr 1fr 1.28fr; grid-template-rows: repeat(2, min(17vw,244px)); gap: clamp(10px,1.35vw,22px); }
 .mosaic > :nth-child(2), .mosaic > :nth-child(3) { grid-row: span 2; }
-.guest-note { margin-block: 0 var(--space); text-align: center; }
-.guest-note blockquote { max-width: 32ch; margin: 0 auto 22px; text-wrap: balance; font: italic 500 clamp(2.15rem,4.2vw,4.8rem)/1.07 var(--serif); letter-spacing: -.035em; }
-.guest-note figcaption { color: #604d31; font-size: .92rem; }
-.guest-note a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; }
+.guestbook { text-align: center; margin-bottom: var(--space); color: var(--pine); }
+.guestbook h2 { margin-bottom: .7em; }
+.guestbook-pages {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr;
+  background: linear-gradient(90deg, transparent 46%, #70451512 49.8%, #54341933 50%, #70451512 50.2%, transparent 54%), #fffaf0;
+  border-radius: 6px; box-shadow: 0 3px #e6d9c1, 0 5px #fffaf0, 0 8px var(--pine), 0 16px 30px #3e25101c;
+}
+.guestbook-pages::before {
+  content: ""; position: absolute; top: -3px; left: 54%; width: 22px; height: 58px;
+  background: var(--forest-700); clip-path: polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);
+}
+.guestbook-pages > div { display: grid; align-content: center; padding: clamp(42px, 5vw, 72px) 11%; }
+.guestbook figure { margin: 0; }
+.guestbook figure + figure { margin-top: 20px; padding-top: 28px; border-top: 1px solid var(--line); }
+.guestbook blockquote { margin: 0 auto 18px; font: italic 500 clamp(1.7rem,2.4vw,2.4rem)/1.1 var(--serif); text-wrap: balance; }
+.guestbook-pages > :first-child blockquote { font-size: clamp(2.1rem,3.3vw,3.4rem); }
+.guestbook figcaption { font: 500 1.3rem/1.2 var(--serif); }
+.guestbook a { display: flex; justify-content: center; align-items: center; gap: .3em; min-height: 44px; font: .85rem/1.4 var(--sans); color: #674d25; }
+.guestbook a:hover { text-decoration: underline; }
+.guestbook .fine { margin-top: 26px; }
 .valley { position: relative; padding-block: calc(var(--space) * .68); border-block: 1px solid #af906960; background: #fffdf530; }
 .trail { grid-template-columns: auto 60%; gap: 0; }
 .home-v2 main .trail h2 { font-size: clamp(2.9rem, 5vw, 5.5rem); }
@@ -177,7 +205,8 @@ html:not(.js) .quick { display: block; text-align: center; }
 @media(max-width: 960px) {
   .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .room-card { grid-template-columns: 37% 1fr; gap: 14px 5%; }
-  .room-print { grid-row: span 2; aspect-ratio: 3/4; }
+  .room-gallery { grid-row: span 2; }
+  .room-print { aspect-ratio: 1; }
   .rates { text-align: left; }
   .rates strong { display: inline; }
   .phone-line { display: flex; justify-content: center; }
@@ -199,10 +228,10 @@ html:not(.js) .quick { display: block; text-align: center; }
   .hero-actions .button { flex: 0 1 auto; font-size: 1.3rem; padding: 14px 26px; }
   .home-v2 main h2, .home-v2 main .trail h2 { font-size: clamp(2.85rem, 11.6vw, 4.3rem); }
   .play, .evening, .trail, .questions, .morning, .spread-heading { grid-template-columns: 1fr; gap: 30px; }
-  .invitation { --postcard: min(72vw, 350px); padding-block: 36px 46px; }
+  .invitation { --postcard: min(72vw, 350px); padding-bottom: 46px; }
   .invitation h2::after { position: static; display: block; width: 125px; margin: 0 auto 12px; transform: rotate(-10deg); }
   .invitation h2 { display: flex; flex-direction: column-reverse; align-items: center; }
-  .invitation p { line-height: 1.5; margin-top: 16px; }
+  .stay-intro p { line-height: 1.5; }
   .chooser { flex-direction: column; align-items: center; }
   .postcards.is-ready .postcard-deck { padding-block: 26px 42px; }
   .pause { min-height: clamp(232px, 58vw, 360px); }
@@ -222,6 +251,12 @@ html:not(.js) .quick { display: block; text-align: center; }
   .spread-heading > p { max-width: none; }
   .room-card { display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding: 32px 0; }
   .room-print { aspect-ratio: 1.36; }
+  .guestbook-pages { display: block; padding: 50px 6% 20px; background: #fffaf0; }
+  .guestbook-pages::before { left: auto; right: 7%; height: 40px; }
+  .guestbook-pages > div { display: contents; }
+  .guestbook-pages > div + div figure:first-child { margin-top: 20px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .guestbook-pages > :first-child blockquote { font-size: 1.8rem; }
+  .guestbook blockquote { margin-bottom: 12px; }
   .rates .button { margin-top: 0; }
   .morning { padding-bottom: 52px; }
   .veranda { height: auto; min-height: 0; }

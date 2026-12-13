@@ -107,22 +107,66 @@ async function checkRates(context, base) {
   await page.close();
 }
 
-async function checkGallery(page) {
-  const photos = page.locator('a[data-gallery-item]');
+async function checkGallery(page, photos = page.locator('a[data-gallery-item]'), index = 0) {
+  const opener = photos.nth(index);
+  const count = await photos.count();
   const viewer = page.locator('[data-gallery-dialog]');
   const full = viewer.locator('[data-dialog-image]');
   assert.equal(await full.getAttribute('src'), null, 'No full image before opening the gallery');
-  await photos.first().click();
+  await opener.click();
   assert(await viewer.isVisible());
-  assert.equal(await full.evaluate(img => img.src), await photos.first().evaluate(link => link.href));
+  assert.equal(await full.evaluate(img => img.src), await opener.evaluate(link => link.href));
   await full.evaluate(image => image.decode());
-  assert.equal(await full.getAttribute('alt'), await photos.first().locator('img').getAttribute('alt'));
+  assert.equal(await full.getAttribute('alt'), await opener.locator('img').getAttribute('alt'));
   await page.keyboard.press('ArrowLeft');
-  assert.equal(await full.evaluate(img => img.src), await photos.last().evaluate(link => link.href));
+  assert.equal(await full.evaluate(img => img.src), await photos.nth((index + count - 1) % count).evaluate(link => link.href));
   await viewer.getByRole('button', { name: 'Fotografia următoare' }).click();
-  assert.equal(await viewer.locator('.gallery-controls span').textContent(), `1 / ${await photos.count()}`);
+  assert.equal(await viewer.locator('.gallery-controls span').textContent(), `${index + 1} / ${count}`);
   await page.keyboard.press('Escape');
-  assert(await photos.first().evaluate(link => link === document.activeElement));
+  await page.waitForFunction(() => !document.querySelector('[data-dialog-image]').hasAttribute('src'));
+  assert(await opener.evaluate(link => link === document.activeElement));
+}
+
+async function checkPostcards(context, base) {
+  const page = await context.newPage();
+  const recipient = await context.newPage();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const current = page.locator('[data-postcard][data-side="current"]');
+  const share = page.locator('.postcard-share');
+  for (const [path, width] of [['/', 320], ['/en', 1280]]) {
+    await page.setViewportSize({ width, height: 780 });
+    await recipient.setViewportSize({ width, height: 780 });
+    await page.goto(base + path);
+    assert.equal(await page.locator('.guestbook figure time').count(), 3);
+    assert(await share.isVisible());
+    const messages = new Set();
+    for (let i = 0; i < 6; i++) {
+      const link = new URL(await share.getAttribute('href'));
+      assert.equal(link.origin + link.pathname, 'https://wa.me/');
+      const [message, url] = link.searchParams.get('text').split('\n');
+      assert(message && message === await current.getAttribute('data-message'));
+      messages.add(message);
+      const image = await current.getAttribute('href');
+      const route = '/' + image.split('/').pop().replace(/\.webp$/, '');
+      assert.equal(url, 'https://pensiuneacodrut.com' + route);
+      assert.equal((await recipient.goto(base + route)).status(), 200);
+      assert.equal(await recipient.locator('.picture img').getAttribute('src'), image);
+      await recipient.locator('.picture img').evaluate(img => img.decode());
+      assert(await recipient.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await recipient.locator('.button').getAttribute('href'), '/#camere');
+      assert.equal(await recipient.locator('.english').getAttribute('href'), '/en#rooms');
+      await page.locator('.postcard-controls button').last().click();
+    }
+    assert.equal(messages.size, 6);
+    await current.click();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('[data-dialog-image]').getAttribute('src') === null);
+    assert.equal(await current.getAttribute('href'), await page.locator('[data-postcard]').nth(1).getAttribute('href'));
+    assert(new URL(await share.getAttribute('href')).searchParams.get('text').startsWith(await current.getAttribute('data-message')));
+  }
+  await recipient.close();
+  await page.close();
 }
 
 async function checkMobileBookingAndGallery(context, base) {
@@ -138,7 +182,13 @@ async function checkMobileBookingAndGallery(context, base) {
   await page.keyboard.press('Escape');
   assert(await menu.evaluate(button => button === document.activeElement));
 
-  await checkGallery(page);
+  for (const id of ['double', 'family', 'whole']) {
+    const pictures = page.locator('#' + id + ' .room-gallery a');
+    assert.equal(await pictures.count(), 4);
+    await checkGallery(page, pictures);
+    await checkGallery(page, pictures, 2);
+  }
+  await checkGallery(page, page.locator('a[data-gallery-item]'), 3);
   await bar.waitFor({ state: 'visible' });
 
   const quick = page.locator('[data-quick-booking]');
@@ -218,6 +268,7 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal(tagRequests.length, 0, 'Refusal must survive reload without loading Google');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false);
     await checkMobileBookingAndGallery(context, base);
+    await checkPostcards(context, base);
     const heroBooking = page.locator('.hero-actions [data-booking]').first();
     await heroBooking.click();
     await page.keyboard.press('Escape');
@@ -230,6 +281,11 @@ async function checkMobileBookingAndGallery(context, base) {
     const booking = page.getByRole('dialog', { name: 'Verifică disponibilitatea' });
     const contactEvents = () => page.evaluate(() => window.dataLayer.filter(entry => entry[0] === 'event' && entry[1] === 'click_whatsapp').length);
     const initialEvents = await contactEvents();
+    await page.locator('.postcard-share').evaluate(link => {
+      link.addEventListener('click', event => event.preventDefault(), { once: true });
+      link.click();
+    });
+    assert.equal(await contactEvents(), initialEvents, 'Sharing a postcard is not a reservation request');
     await bookingButton.click({ timeout: 3000 });
     assert(await booking.isVisible());
     const formEvents = () => page.evaluate(() => window.dataLayer

@@ -171,7 +171,24 @@ if (count(sitemap, /<loc>/g) !== pages.length - 1) errors.push("sitemap.xml: exp
 const redirects = readFileSync(resolve(root, "_redirects"), "utf8")
   .split(/\r?\n/)
   .filter((line) => line.trim() && !line.trim().startsWith("#"));
-for (const page of pages) {
+const postcards = [...sources.get("index.html").matchAll(/href="img\/art\/(vedere-[a-z-]+)\.webp" data-postcard/g)]
+  .map(([, slug]) => slug);
+if (new Set(postcards).size !== 6) errors.push("Expected six distinct postcards");
+for (const slug of postcards) {
+  const file = slug + ".html";
+  const html = readFileSync(resolve(root, file), "utf8");
+  const url = "https://pensiuneacodrut.com/" + slug;
+  const preview = "img/art/" + slug + ".jpg";
+  if (!html.includes(`property="og:url" content="${url}"`) ||
+      !html.includes(`property="og:image" content="https://pensiuneacodrut.com/${preview}"`) ||
+      !existsSync(resolve(root, preview)) || !html.includes(`src="img/art/${slug}.webp"`)) {
+    errors.push(file + ": check the shared URL, preview and postcard image");
+  }
+  if (!html.includes('name="robots" content="noindex,follow"') || imageMap.has(url)) {
+    errors.push(file + ": keep shared cards outside the search index and sitemap");
+  }
+}
+for (const page of [...pages, ...postcards.map(slug => slug + ".html")]) {
   const destination = page === "index.html" ? "/" : "/" + page.slice(0, -5);
   if (!redirects.some(line => line.trim().split(/\s+/).join(" ") === `/${page} ${destination} 301!`)) {
     errors.push(`${page}: missing permanent redirect to ${destination}`);
@@ -183,4 +200,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Site verificat: ${pages.length} pagini, JSON-LD, sitemap cu fotografii, resurse, ancore și linkuri directe de contact.`);
+console.log(`Site verificat: ${pages.length} pagini și ${postcards.length} vederi, JSON-LD, sitemap cu fotografii, resurse, ancore și linkuri directe de contact.`);

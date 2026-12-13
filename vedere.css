@@ -1,0 +1,24 @@
+body { background: var(--cream) url("img/art/paper.webp"); color: var(--pine); padding: 0; }
+main {
+  display: flex; justify-content: center; align-items: center; gap: 6vw;
+  min-height: 100svh; padding: 5vh 5vw; text-align: center;
+}
+.picture {
+  width: min(42vw, 66svh, 560px); padding: 10px; background: #fffbf2;
+  transform: rotate(-3deg); box-shadow: 0 12px 30px #40240e30; cursor: zoom-in;
+}
+h1 { margin: 0; font: italic 500 clamp(2.4rem, 5vw, 5rem)/1 var(--serif); }
+h1::before {
+  content: ""; display: block; width: clamp(110px, 13vw, 180px); aspect-ratio: 1.65;
+  margin: 0 auto 1.5rem; background: url("img/art/postmark.svg") center / contain no-repeat;
+  transform: rotate(-12deg); mix-blend-mode: multiply;
+}
+p { margin: 12px 0 32px; font: 500 1.6rem/1.2 var(--serif); }
+.english { display: block; padding: 14px; font-size: .9rem; text-decoration: underline; }
+@media (max-width: 760px) {
+  main { flex-direction: column; gap: 28px; padding-block: 34px 12px; }
+  .picture { width: min(75vw, 46svh, 420px); padding: 7px; }
+  h1::before { width: 90px; margin-bottom: 12px; }
+  h1 { font-size: clamp(2rem, 9.5vw, 3rem); }
+  p { margin: 6px 0 16px; }
+}

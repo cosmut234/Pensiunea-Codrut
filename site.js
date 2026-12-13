@@ -121,6 +121,7 @@ document.documentElement.classList.add("js");
   if (album && postcards.length >= 3) {
     const deck = album.querySelector(".postcard-deck");
     const controls = album.querySelector(".postcard-controls");
+    const share = album.querySelector(".postcard-share");
     const [previous, counter, next] = controls.children;
     let current = 0;
     showPostcard = (index) => {
@@ -135,6 +136,13 @@ document.documentElement.classList.add("js");
         else delete card.dataset.side;
       });
       counter.textContent = `${current + 1} / ${postcards.length}`;
+      if (share) {
+        const card = postcards[current];
+        const slug = new URL(card.href).pathname.split("/").pop().replace(/\.webp$/, "");
+        const text = `${card.dataset.message}\nhttps://pensiuneacodrut.com/${slug}`;
+        share.href = "https://wa.me/?text=" + encodeURIComponent(text);
+        share.hidden = false;
+      }
     };
     const turn = (step) => showPostcard(current + step);
     previous.addEventListener("click", () => turn(-1));
@@ -182,18 +190,20 @@ document.documentElement.classList.add("js");
       dialogCaption.textContent = item.dataset.caption || image.alt;
       counter.textContent = `${active + 1} / ${items.length}`;
     };
-    const bindGallery = (group) => group.forEach((item, index) => {
+    const bindGallery = (group, triggers = group) => triggers.forEach((item) => {
       item.setAttribute("aria-haspopup", "dialog");
       item.addEventListener("click", (event) => {
         if (!plainClick(event)) return;
         event.preventDefault();
         items = group;
         opener = item;
-        showPhoto(index);
+        showPhoto(group.indexOf(item));
         dialog.showModal();
       });
     });
-    bindGallery(galleryItems);
+    // Keep room covers in the full tour, but open a shorter tour from each room.
+    bindGallery(galleryItems, galleryItems.filter(item => !item.closest(".room-gallery")));
+    document.querySelectorAll(".room-gallery").forEach(room => bindGallery([...room.querySelectorAll("a")]));
     bindGallery(postcards);
     previous.addEventListener("click", () => showPhoto(active - 1));
     next.addEventListener("click", () => showPhoto(active + 1));
@@ -439,7 +449,7 @@ document.documentElement.classList.add("js");
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const link = event.target.closest("a[href]");
-    if (!link) return;
+    if (!link || link.classList.contains("postcard-share")) return;
 
     if (supportsDialog && link.hasAttribute("data-booking") && plainClick(event)) {
       event.preventDefault();
