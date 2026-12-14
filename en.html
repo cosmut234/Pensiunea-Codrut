@@ -37,8 +37,8 @@
   <link rel="preload" as="image" media="(max-width: 600px) and (orientation: portrait)" type="image/avif" href="img/hero-portret-720.avif" imagesrcset="img/hero-portret-480.avif 480w, img/hero-portret-720.avif 720w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" as="image" media="(min-width: 601px), (orientation: landscape)" href="img/hero.webp" imagesrcset="img/hero-960.webp 960w, img/hero-1440.webp 1440w, img/hero.webp 1920w" imagesizes="100vw" type="image/webp" fetchpriority="high">
   <link rel="preload" href="fonts/cormorant-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css?v=20261212">
-  <link rel="stylesheet" href="home.css?v=20261213-5">
+  <link rel="stylesheet" href="site.css?v=20261214">
+  <link rel="stylesheet" href="home.css?v=20261214">
   <link rel="stylesheet" href="interactions.css?v=20261212">
 
   <script type="application/ld+json">
@@ -186,9 +186,9 @@
       <article id="double" class="room-card">
         <div class="room-gallery">
           <a class="print room-print" data-gallery-item href="img/camsim.webp"><img src="img/camsim.webp" srcset="img/camsim-720.webp 720w, img/camsim.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Double bedroom with wooden beams and a window by the bed"></a>
-          <a class="print" href="img/cameras.webp"><img src="img/cameras-720.webp" width="1300" height="1733" loading="lazy" decoding="async" alt="Double room with warm lighting and balcony door"></a>
-          <a class="print" href="img/baie.webp" data-caption="An example of a private bathroom at the guesthouse"><img src="img/baie-720.webp" width="1200" height="1600" loading="lazy" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
-          <a class="print" href="img/ext.webp" data-caption="Shared garden with a hammock, swings and a slide"><img src="img/ext-720.webp" width="1300" height="975" loading="lazy" decoding="async" alt="Garden with hammock, swings and slide below the hillside"></a>
+          <a class="print" href="img/cameras.webp"><img src="img/cameras-720.webp" width="1300" height="1733" loading="lazy" fetchpriority="low" decoding="async" alt="Double room with warm lighting and balcony door"></a>
+          <a class="print" href="img/baie.webp" data-caption="An example of a private bathroom at the guesthouse"><img src="img/baie-720.webp" width="1200" height="1600" loading="lazy" fetchpriority="low" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
+          <a class="print" href="img/ext.webp" data-caption="Shared garden with a hammock, swings and a slide"><img src="img/ext-720.webp" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Garden with hammock, swings and slide below the hillside"></a>
         </div>
         <div><h3>Double room</h3>
           <p>A 14 m² room for two guests, with a private bathroom and balcony.</p>
@@ -203,9 +203,9 @@
       <article id="family" class="room-card">
         <div class="room-gallery">
           <a class="print room-print" data-gallery-item href="img/camerad.webp"><img src="img/camerad.webp" srcset="img/camerad-720.webp 720w, img/camerad.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Family room with double bed and red sofa bed"></a>
-          <a class="print" href="img/baie.webp" data-caption="An example of a private bathroom at the guesthouse"><img src="img/baie-720.webp" width="1200" height="1600" loading="lazy" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
-          <a class="print" href="img/joaca.webp" data-caption="Shared indoor playroom"><img src="img/joaca-720.webp" width="1300" height="975" loading="lazy" decoding="async" alt="Indoor playroom with toys, playhouse and low tables"></a>
-          <a class="print" href="img/ext.webp" data-caption="Shared garden with a hammock, swings and a slide"><img src="img/ext-720.webp" width="1300" height="975" loading="lazy" decoding="async" alt="Garden with hammock, swings and slide below the hillside"></a>
+          <a class="print" href="img/baie.webp" data-caption="An example of a private bathroom at the guesthouse"><img src="img/baie-720.webp" width="1200" height="1600" loading="lazy" fetchpriority="low" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
+          <a class="print" href="img/joaca.webp" data-caption="Shared indoor playroom"><img src="img/joaca-720.webp" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Indoor playroom with toys, playhouse and low tables"></a>
+          <a class="print" href="img/ext.webp" data-caption="Shared garden with a hammock, swings and a slide"><img src="img/ext-720.webp" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Garden with hammock, swings and slide below the hillside"></a>
         </div>
         <div><h3>Family room</h3>
           <p>A 17 m² room with a double bed, a sofa bed for two children, a private bathroom and a balcony.</p>
@@ -220,9 +220,9 @@
       <article id="whole" class="room-card">
         <div class="room-gallery">
           <a class="print room-print" data-gallery-item href="img/ext.webp"><img src="img/ext.webp" srcset="img/ext-720.webp 720w, img/ext.webp 1300w" sizes="(max-width: 760px) 92vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Garden with hammock, swings and slide below the hillside"></a>
-          <a class="print" href="img/pensiune.webp"><img src="img/pensiune-560.webp" width="1024" height="768" loading="lazy" decoding="async" alt="Pensiunea Codruț and its wooden balconies"></a>
-          <a class="print" href="img/buc.webp"><img src="img/buc-720.webp" width="1300" height="975" loading="lazy" decoding="async" alt="Shared kitchen with a wooden table by the window"></a>
-          <a class="print" href="img/biliard.webp"><img src="img/biliard-720.webp" width="1300" height="975" loading="lazy" decoding="async" alt="Pool, table tennis and air hockey in the games room"></a>
+          <a class="print" href="img/pensiune.webp"><img src="img/pensiune-560.webp" width="1024" height="768" loading="lazy" fetchpriority="low" decoding="async" alt="Pensiunea Codruț and its wooden balconies"></a>
+          <a class="print" href="img/buc.webp"><img src="img/buc-720.webp" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Shared kitchen with a wooden table by the window"></a>
+          <a class="print" href="img/biliard.webp"><img src="img/biliard-720.webp" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Pool, table tennis and air hockey in the games room"></a>
         </div>
         <div><h3>The whole guesthouse</h3>
           <p>Eight double rooms and three family rooms for up to 22 adults and 6 children. A two-night minimum applies to whole-house stays.</p>
@@ -284,12 +284,12 @@
         <p>When everyone’s back together, there’s pool, table tennis or air hockey to play. Open any photo for the complete tour.</p>
       </header>
       <div class="mosaic">
-        <a class="print" data-gallery-item href="img/pensiune.webp"><img src="img/pensiune.webp" srcset="img/pensiune-560.webp 560w, img/pensiune.webp 1024w" sizes="(max-width: 760px) 46vw, 28vw" width="1024" height="768" loading="lazy" decoding="async" alt="Pensiunea Codruț and its wooden balconies"></a>
-        <a class="print" data-gallery-item href="img/cameras.webp"><img src="img/cameras.webp" srcset="img/cameras-720.webp 720w, img/cameras.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="1733" loading="lazy" decoding="async" alt="Double room with warm lighting and balcony door"></a>
-        <a class="print" data-gallery-item href="img/baie.webp"><img src="img/baie.webp" srcset="img/baie-720.webp 720w, img/baie.webp 1200w" sizes="(max-width: 760px) 46vw, 28vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
-        <a class="print" data-gallery-item href="img/buc.webp"><img src="img/buc.webp" srcset="img/buc-720.webp 720w, img/buc.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Shared kitchen with a wooden table by the window"></a>
-        <a class="print" data-gallery-item href="img/biliard.webp"><img src="img/biliard.webp" srcset="img/biliard-720.webp 720w, img/biliard.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Pool, table tennis and air hockey in the games room"></a>
-        <a class="print" data-gallery-item href="img/gratar.webp"><img src="img/gratar.webp" srcset="img/gratar-720.webp 720w, img/gratar.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" decoding="async" alt="Outdoor brick barbecue and garden tables"></a>
+        <a class="print" data-gallery-item href="img/pensiune.webp"><img src="img/pensiune.webp" srcset="img/pensiune-560.webp 560w, img/pensiune.webp 1024w" sizes="(max-width: 760px) 46vw, 28vw" width="1024" height="768" loading="lazy" fetchpriority="low" decoding="async" alt="Pensiunea Codruț and its wooden balconies"></a>
+        <a class="print" data-gallery-item href="img/cameras.webp"><img src="img/cameras.webp" srcset="img/cameras-720.webp 720w, img/cameras.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="1733" loading="lazy" fetchpriority="low" decoding="async" alt="Double room with warm lighting and balcony door"></a>
+        <a class="print" data-gallery-item href="img/baie.webp"><img src="img/baie.webp" srcset="img/baie-720.webp 720w, img/baie.webp 1200w" sizes="(max-width: 760px) 46vw, 28vw" width="1200" height="1600" loading="lazy" fetchpriority="low" decoding="async" alt="Private bathroom at Pensiunea Codruț"></a>
+        <a class="print" data-gallery-item href="img/buc.webp"><img src="img/buc.webp" srcset="img/buc-720.webp 720w, img/buc.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Shared kitchen with a wooden table by the window"></a>
+        <a class="print" data-gallery-item href="img/biliard.webp"><img src="img/biliard.webp" srcset="img/biliard-720.webp 720w, img/biliard.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Pool, table tennis and air hockey in the games room"></a>
+        <a class="print" data-gallery-item href="img/gratar.webp"><img src="img/gratar.webp" srcset="img/gratar-720.webp 720w, img/gratar.webp 1300w" sizes="(max-width: 760px) 46vw, 28vw" width="1300" height="975" loading="lazy" fetchpriority="low" decoding="async" alt="Outdoor brick barbecue and garden tables"></a>
       </div>
       <dialog class="gallery-dialog" data-gallery-dialog aria-label="Enlarged photo"><img class="dialog-image" alt="" width="1300" height="1733" data-dialog-image><div class="dialog-bar"><p class="dialog-caption" data-dialog-caption></p><button class="dialog-close" type="button" aria-label="Close photo" data-dialog-close>×</button></div></dialog>
     </section>
@@ -440,6 +440,6 @@
   <footer class="site-footer"><div class="shell"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a><p>Rooms for couples, families and groups in Moieciu de Jos.</p></div><div class="footer-column"><h3>Explore</h3><ul><li><a href="#rooms">Rooms &amp; rates</a></li><li><a href="#guides">Local guides</a></li><li><a href="/">Română</a></li></ul></div><div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a class="" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="/gdpr">Privacy policy</a></li></ul></div><div class="footer-column"><h3>Consumer protection</h3><a class="anpc-link" href="https://anpc.ro/ce-este-sal/" target="_blank" rel="noopener noreferrer"><img src="img/anpc.png" alt="ANPC – Soluționarea alternativă a litigiilor" width="880" height="320" loading="lazy"></a></div></div><div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104797</span><div class="social-links"><a class="" href="https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/" target="_blank" rel="noopener noreferrer">Facebook</a><a class="" href="https://www.instagram.com/pensiunea_codrut_moieciudejos/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></div></footer>
   <nav class="mobile-actions" aria-label="Quick contact"><a class="button button--outline" href="tel:+40742599860">Call</a><a class="button button--primary" href="https://wa.me/40742599860?text=Hello%21%20I%20would%20like%20to%20check%20availability%20at%20Pensiunea%20Codrut.%20I%20will%20send%20my%20dates%20and%20number%20of%20guests." target="_blank" rel="noopener noreferrer" data-booking="unsure">Check availability</a></nav>
   <script src="analytics.js?v=20261213" defer></script><script src="site.js?v=20261213-3" defer></script>
-  <script src="motion.js?v=20261213" defer></script>
+  <script src="motion.js?v=20261214" defer></script>
 </body>
 </html>

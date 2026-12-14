@@ -54,11 +54,14 @@
   opacity: .8; mix-blend-mode: multiply;
 }
 .postcard-deck {
-  display: flex; gap: 20px; overflow-x: auto; padding: 38px 5% 44px;
-  scroll-snap-type: x mandatory;
+  display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; padding: 38px 5% 44px;
+}
+@media (scripting: none) {
+  .postcard-deck { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .postcard-deck a { scroll-snap-align: center; }
 }
 .postcard-deck a {
-  display: block; flex: 0 0 var(--postcard); width: var(--postcard); scroll-snap-align: center;
+  display: block; flex: 0 0 var(--postcard); width: var(--postcard);
   padding: clamp(6px, .75vw, 10px); background: #fffbf2; box-shadow: 0 3px 5px #40240e14, 0 12px 26px #40240e24;
   cursor: zoom-in;
 }

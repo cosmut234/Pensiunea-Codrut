@@ -21,7 +21,7 @@ createServer(async (req, res) => {
   }
   const route = pathname === "/" ? "/index" : pathname;
   const file = route.slice(1) + (extname(route) ? "" : ".html");
-  if (/^(?:[a-z0-9-]+\.(?:html|css|js)|(?:robots|indexnow)\.txt|sitemap\.xml|(?:img\/(?:art\/)?|fonts\/|vendor\/)[\w.-]+\.(?:webp|avif|svg|png|jpg|woff2|js))$/.test(file)) {
+  if (/^(?:[a-z0-9-]+\.(?:html|css|js)|(?:robots|indexnow|llms)\.txt|sitemap\.xml|(?:img\/(?:art\/)?|fonts\/|vendor\/)[\w.-]+\.(?:webp|avif|svg|png|jpg|woff2|js))$/.test(file)) {
     try {
       let body = await readFile(fileURLToPath(new URL(file, root)));
       const type = types[extname(file)];
