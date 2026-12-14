@@ -6,7 +6,7 @@ const { createServer } = require('node:http');
 const { readFileSync, existsSync } = require('node:fs');
 const { resolve, extname } = require('node:path');
 
-const paths = ['/', '/en', '/gdpr', '/atractii', '/ciubar', '/family', '/moieciuvsbran', '/trasee', '/weekend', '/cazare-moieciu-cu-ciubar', '/cazare-familii-moieciu', '/inchiriere-integrala-pensiune-moieciu', '/tarife-cazare-moieciu'];
+const paths = ['/', '/en', '/intrebari-frecvente', '/bucatarie-si-gratar', '/iarna-in-moieciu', '/drum-bucuresti-moieciu', '/gdpr', '/atractii', '/ciubar', '/family', '/moieciuvsbran', '/trasee', '/weekend', '/cazare-moieciu-cu-ciubar', '/cazare-familii-moieciu', '/inchiriere-integrala-pensiune-moieciu', '/tarife-cazare-moieciu'];
 
 async function checkGuideAnalytics(context, base) {
   const page = await context.newPage();
@@ -153,7 +153,8 @@ async function checkPostcards(context, base) {
       assert.equal(await recipient.locator('.picture img').getAttribute('src'), image);
       await recipient.locator('.picture img').evaluate(img => img.decode());
       assert(await recipient.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      assert.equal(await recipient.locator('.button').getAttribute('href'), '/#camere');
+      assert.equal(await recipient.locator('.button--primary').getAttribute('href'), '/#camere');
+      assert.equal(await recipient.locator('.back-home').getAttribute('href'), '/');
       assert.equal(await recipient.locator('.english').getAttribute('href'), '/en#rooms');
       await page.locator('.postcard-controls button').last().click();
     }
@@ -452,7 +453,7 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal(await noJsPage.locator('.rate-table').isVisible(), true);
     assert.equal(await noJsPage.locator('[data-budget]').isVisible(), false);
     await noJsContext.close();
-    console.log('Analytics verified: consent, refusal, reload, withdrawal, cookies, guide links, maps, direct contact events, rate calculator, 13 pages, RO/EN, mobile/desktop and contact without JavaScript.');
+    console.log('Analytics verified: consent, refusal, reload, withdrawal, cookies, guide links, maps, direct contact events, rate calculator, ' + paths.length + ' pages, RO/EN, mobile/desktop and contact without JavaScript.');
     if (process.env.ANALYTICS_REAL_TAG) console.log(`Real Google tag verified; ${collections.length} collection requests intercepted, none sent to reports.`);
     await context.close();
   } finally {

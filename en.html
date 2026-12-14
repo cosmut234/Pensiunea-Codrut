@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="interactions.css?v=20261212">
 
   <script type="application/ld+json">
-  {
+{
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -110,12 +110,106 @@
           "@type": "LocationFeatureSpecification",
           "name": "Children's playground",
           "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Outdoor barbecue",
+          "value": true
         }
       ],
       "sameAs": [
         "https://www.turistinfo.ro/moieciu/cazare-moieciu/pensiunea_codrut-c15251.html",
         "https://www.facebook.com/p/Pensiunea-Codrut-Moieciu-100063481511416/",
         "https://www.instagram.com/pensiunea_codrut_moieciudejos/"
+      ],
+      "checkinTime": "15:00:00",
+      "checkoutTime": "11:00:00",
+      "petsAllowed": true,
+      "paymentAccepted": [
+        "Cash",
+        "Card",
+        "Romanian holiday vouchers"
+      ],
+      "currenciesAccepted": "RON",
+      "containsPlace": [
+        {
+          "@type": [
+            "HotelRoom",
+            "Product"
+          ],
+          "@id": "https://pensiuneacodrut.com/#double",
+          "name": "Double room",
+          "image": "https://pensiuneacodrut.com/img/camsim.webp",
+          "description": "Room for two with ensuite bathroom and balcony.",
+          "floorSize": {
+            "@type": "QuantitativeValue",
+            "value": 14,
+            "unitCode": "MTK"
+          },
+          "occupancy": {
+            "@type": "QuantitativeValue",
+            "maxValue": 2
+          },
+          "containedInPlace": {
+            "@id": "https://pensiuneacodrut.com/#pensiune"
+          },
+          "url": "https://pensiuneacodrut.com/en#double"
+        },
+        {
+          "@type": [
+            "HotelRoom",
+            "Product"
+          ],
+          "@id": "https://pensiuneacodrut.com/#family",
+          "name": "Family room",
+          "image": "https://pensiuneacodrut.com/img/camerad.webp",
+          "description": "Double bed and sofa bed for two adults and two children, ensuite bathroom and balcony.",
+          "floorSize": {
+            "@type": "QuantitativeValue",
+            "value": 17,
+            "unitCode": "MTK"
+          },
+          "occupancy": {
+            "@type": "QuantitativeValue",
+            "maxValue": 4
+          },
+          "containedInPlace": {
+            "@id": "https://pensiuneacodrut.com/#pensiune"
+          },
+          "url": "https://pensiuneacodrut.com/en#family"
+        }
+      ],
+      "makesOffer": [
+        {
+          "@type": "Offer",
+          "@id": "https://pensiuneacodrut.com/tarife-cazare-moieciu#tarif-dubla",
+          "url": "https://pensiuneacodrut.com/tarife-cazare-moieciu",
+          "itemOffered": {
+            "@id": "https://pensiuneacodrut.com/#double"
+          },
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "minPrice": 240,
+            "priceCurrency": "RON",
+            "unitText": "room per night"
+          },
+          "description": "Starting rate. Confirm the price for your dates. A deposit is required."
+        },
+        {
+          "@type": "Offer",
+          "@id": "https://pensiuneacodrut.com/tarife-cazare-moieciu#tarif-familie",
+          "url": "https://pensiuneacodrut.com/tarife-cazare-moieciu",
+          "itemOffered": {
+            "@id": "https://pensiuneacodrut.com/#family"
+          },
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "minPrice": 320,
+            "priceCurrency": "RON",
+            "unitText": "room per night"
+          },
+          "description": "Starting rate. Confirm the price for your dates. A deposit is required."
+        }
       ]
     },
     {
@@ -382,6 +476,9 @@
         <a class="journal-link" href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc" target="_blank" rel="noopener noreferrer">Read guest reviews on Google <span aria-hidden="true">↗</span></a>
       </div>
       <div class="faq-list">
+            <details><summary>What are the check-in and check-out times?</summary><p>Check in after 3 pm and check out by 11 am on your departure day.</p></details>
+            <details><summary>How do we pay or cancel?</summary><p>We accept cash, cards and Romanian holiday vouchers. A deposit is required for every booking. To cancel, please let us know at least 7 days before arrival.</p></details>
+            <details><summary>Can we bring a pet?</summary><p>Yes, pets are welcome at Pensiunea Codruț.</p></details>
             <details>
               <summary>How far is Bran Castle and where can we park?</summary>
               <p>Bran Castle is 5.4–5.8 km away by road. For the guesthouse, use <a href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc">Strada Principală 418, Moieciu de Jos</a>, also shown as DJ112F 418 on the map. We have parking in the courtyard. Parking in Bran is separate.</p>
@@ -408,7 +505,7 @@
             </details>
             <details>
               <summary>How do I check availability?</summary>
-              <p>Call or message us on WhatsApp at +40 742 599 860 with your arrival and departure dates, party size and preferred room. We confirm your booking directly.</p>
+              <p>Call or message us on WhatsApp at +40 742 599 860 with your arrival and departure dates, party size and preferred room. A deposit is required to confirm your booking.</p>
             </details>
         </div>
     </section>

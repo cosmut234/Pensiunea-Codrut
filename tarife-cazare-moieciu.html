@@ -26,8 +26,8 @@
   <link rel="icon" type="image/jpeg" href="img/logo.jpg">
   <link rel="preload" as="image" href="img/camsim.webp" type="image/webp" fetchpriority="high" imagesrcset="img/camsim-720.webp 720w, img/camsim.webp 1300w" imagesizes="(max-width: 720px) calc(100vw - 36px), (max-width: 1200px) 45vw, 532px">
   <link rel="preload" href="fonts/cormorant-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css?v=20261212">
-  <link rel="stylesheet" href="interior.css?v=20261213">
+  <link rel="stylesheet" href="site.css?v=20261214-2">
+  <link rel="stylesheet" href="interior.css?v=20261214">
   <link rel="stylesheet" href="interactions.css?v=20261212">
   <link rel="stylesheet" href="tarife.css?v=2">
   <script type="application/ld+json">
@@ -55,8 +55,12 @@
         "@id": "https://pensiuneacodrut.com/#pensiune"
       },
       "mentions": [
-        { "@id": "https://pensiuneacodrut.com/#double" },
-        { "@id": "https://pensiuneacodrut.com/#family" }
+        {
+          "@id": "https://pensiuneacodrut.com/#double"
+        },
+        {
+          "@id": "https://pensiuneacodrut.com/#family"
+        }
       ],
       "breadcrumb": {
         "@id": "https://pensiuneacodrut.com/tarife-cazare-moieciu#breadcrumb"
@@ -64,7 +68,10 @@
       "image": [
         "https://pensiuneacodrut.com/img/camsim.webp",
         "https://pensiuneacodrut.com/img/camerad.webp"
-      ]
+      ],
+      "mainEntity": {
+        "@id": "https://pensiuneacodrut.com/#pensiune"
+      }
     },
     {
       "@type": "BreadcrumbList",
@@ -104,7 +111,7 @@
     <section class="commercial-hero" aria-labelledby="titlu-tarife">
       <div class="shell commercial-hero-grid">
         <div>
-          <nav class="breadcrumb" aria-label="Fir de navigare"><a href="/">Acasă</a><span aria-hidden="true">/</span><span aria-current="page">Tarife de cazare</span></nav>
+          <a class="button button--primary back-home" href="/">Înapoi la pagina principală</a>
           <h1 id="titlu-tarife">Tarife de cazare în Moieciu de Jos</h1>
           <p class="commercial-lead">La Pensiunea Codruț, două nopți de cazare pornesc de la <strong>480 lei pentru doi</strong> sau <strong>640 lei pentru doi adulți și doi copii</strong>.</p>
           <table class="rate-table">
@@ -118,6 +125,7 @@
             </tbody>
           </table>
           <p class="rate-note">Prețul final și disponibilitatea se confirmă pentru perioada aleasă. Ciubărul se plătește separat.</p>
+          <p class="rate-note">Rezervăm numai cu avans. Acceptăm numerar, card sau vouchere de vacanță. Pentru anulare, anunțați-ne cu cel puțin 7 zile înainte de sosire. <a class="text-link" href="/intrebari-frecvente#rezervari">Condițiile rezervării</a></p>
           <div class="hero-actions">
             <a class="button button--primary" href="#buget">Calculați sejurul</a>
             <a class="text-link" href="/inchiriere-integrala-pensiune-moieciu">Închiriere integrală</a>
@@ -195,10 +203,11 @@
 
   <footer class="site-footer">
     <div class="shell">
+      <div class="back-row"><a class="button button--ghost back-home" href="/">Înapoi la pagina principală</a></div>
       <div class="footer-grid">
         <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Pensiunea Codruț</span></a><p>Strada Principală nr. 418, Moieciu de Jos, Brașov.</p></div>
         <div class="footer-column"><h3>Cazare</h3><ul><li><a href="/cazare-moieciu-cu-ciubar">Cu ciubăr</a></li><li><a href="/cazare-familii-moieciu">Pentru familii</a></li><li><a href="/inchiriere-integrala-pensiune-moieciu">Închiriere integrală</a></li></ul></div>
-        <div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20Care%20este%20pre%C8%9Bul%20caz%C4%83rii%20la%20Pensiunea%20Codru%C8%9B%20pentru%20perioada%20%C8%99i%20num%C4%83rul%20de%20persoane%20de%20mai%20jos%3F%0ASosire%20%C8%99i%20plecare%3A%20%0AAdul%C8%9Bi%20%C8%99i%20copii%3A%20" target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc" target="_blank" rel="noopener noreferrer">Google Maps</a></li><li><a href="/gdpr">Confidențialitate</a></li></ul></div>
+        <div class="footer-column"><h3>Contact</h3><ul><li><a href="tel:+40742599860">0742 599 860</a></li><li><a href="https://wa.me/40742599860?text=Bun%C4%83%20ziua%21%20Care%20este%20pre%C8%9Bul%20caz%C4%83rii%20la%20Pensiunea%20Codru%C8%9B%20pentru%20perioada%20%C8%99i%20num%C4%83rul%20de%20persoane%20de%20mai%20jos%3F%0ASosire%20%C8%99i%20plecare%3A%20%0AAdul%C8%9Bi%20%C8%99i%20copii%3A%20" target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="https://www.google.com/maps/search/?api=1&amp;query=Pensiunea+Codrut+Moieciu&amp;query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc" target="_blank" rel="noopener noreferrer">Google Maps</a></li><li><a href="/intrebari-frecvente">Întrebări frecvente</a></li><li><a href="/gdpr">Confidențialitate</a></li></ul></div>
       </div>
       <div class="footer-bottom"><span>© 2007–<span data-current-year>2026</span> Arzoiu Andrea Elena PFA · CUI 22104797</span></div>
     </div>

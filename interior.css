@@ -46,24 +46,6 @@ main :is(.guide-hero, .commercial-hero) {
   align-items: center;
   gap: var(--gutter);
 }
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 .65rem;
-  color: var(--quiet);
-  font-size: .875rem;
-  line-height: 1.5;
-}
-.breadcrumb a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--bronze);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-}
-.breadcrumb [aria-hidden] { color: var(--bronze); }
 main :is(.commercial-hero, .guide-hero) h1 {
   max-width: 20ch;
   margin: 1rem 0 1.5rem;
@@ -365,7 +347,7 @@ main .conversion-panel {
 main :is(a, summary):focus-visible { scroll-margin-block-end: 6rem; }
 
 @media (hover: hover) {
-  main :is(.breadcrumb, .guide-toc, .guide-section, .related-links) a:not(.button):hover,
+  main :is(.guide-toc, .guide-section, .related-links) a:not(.button):hover,
   .commercial-faq .faq-list summary:hover { color: var(--bronze); text-decoration: underline; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -403,3 +385,6 @@ main :is(a, summary):focus-visible { scroll-margin-block-end: 6rem; }
   main :is(h1, h2, h3) { break-after: avoid; }
   main figure, .feature-card, .faq-list details { break-inside: avoid; }
 }
+.guide-section .faq-list summary { font: 500 1.48rem/1.2 var(--serif); }
+.guide-section .faq-list details p { margin: .85rem 0 0; }
+.guide-section .faq-list details { border-color: var(--rule); }

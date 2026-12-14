@@ -320,3 +320,11 @@ body.menu-open :is(.mobile-actions,.cookie-banner) { display: none; }
   .hero p, .contact-copy p, .conversion-panel p { color: #000; }
   .section, .guide-body { padding-block: 24px; }
 }
+
+/* A direct route home, including on shared postcards. */
+.back-home::before { content: "←" / ""; font-size: 1.2em; line-height: 1; }
+.back-home { padding: 10px 16px; }
+.back-row { margin-bottom: 2rem; }
+.site-footer .back-home { color: var(--paper); border-color: currentColor; }
+.site-footer .back-home:hover { color: var(--pine); background: var(--paper); }
+.picture + div .back-home { margin-top: 12px; }

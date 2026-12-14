@@ -13,6 +13,10 @@ const pages = [
   "moieciuvsbran.html",
   "trasee.html",
   "weekend.html",
+  "intrebari-frecvente.html",
+  "bucatarie-si-gratar.html",
+  "iarna-in-moieciu.html",
+  "drum-bucuresti-moieciu.html",
   "gdpr.html",
   "cazare-moieciu-cu-ciubar.html",
   "cazare-familii-moieciu.html",
@@ -85,6 +89,29 @@ for (const page of pages) {
       }
       for (const business of graph.filter(node => node["@type"] === "LodgingBusiness")) {
         if (business.taxID !== taxId) errors.push(`${page}: check the LodgingBusiness taxID`);
+        if (business.checkinTime !== "15:00:00" || business.checkoutTime !== "11:00:00" ||
+            !business.petsAllowed || business.paymentAccepted?.length !== 3) {
+          errors.push(`${page}: check the stay and payment policies`);
+        }
+        for (const [room, rate] of [["double", "tarif-dubla"], ["family", "tarif-familie"]]) {
+          const roomId = "https://pensiuneacodrut.com/#" + room;
+          const offer = business.makesOffer?.find(item => item.itemOffered?.["@id"] === roomId);
+          const row = sources.get("tarife-cazare-moieciu.html").split('<td id="' + rate + '">')[1];
+          if (!business.containsPlace?.some(item => item["@id"] === roomId) ||
+              offer?.priceSpecification?.priceCurrency !== "RON" ||
+              offer.priceSpecification.minPrice !== Number(row?.split("<")[0])) {
+            errors.push(`${page}: check the room and starting price for ${room}`);
+          }
+        }
+      }
+      if (page === "intrebari-frecvente.html") {
+        const questions = graph.find(node => node["@type"] === "FAQPage")?.mainEntity || [];
+        const visible = [...html.matchAll(/<details><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)];
+        if (visible.length < 25 || visible.length !== questions.length ||
+            visible.some(([, q, a], i) => questions[i]?.name !== q ||
+              questions[i]?.acceptedAnswer?.text !== a.replace(/<[^>]+>/g, "").replaceAll("&amp;", "&"))) {
+          errors.push(`${page}: FAQPage must match the questions and answers shown to guests`);
+        }
       }
       for (const article of graph.filter(node => node["@type"] === "BlogPosting")) {
         const trailId = article.mainEntityOfPage?.breadcrumb?.["@id"];
@@ -189,6 +216,12 @@ for (const slug of postcards) {
   }
 }
 for (const page of [...pages, ...postcards.map(slug => slug + ".html")]) {
+  if (!["index.html", "en.html"].includes(page)) {
+    const html = sources.get(page) || readFileSync(resolve(root, page), "utf8");
+    if (!/<a class="button [^"]*back-home" href="\/">Înapoi la pagina principală<\/a>/.test(html)) {
+      errors.push(`${page}: missing home button`);
+    }
+  }
   const destination = page === "index.html" ? "/" : "/" + page.slice(0, -5);
   if (!redirects.some(line => line.trim().split(/\s+/).join(" ") === `/${page} ${destination} 301!`)) {
     errors.push(`${page}: missing permanent redirect to ${destination}`);
