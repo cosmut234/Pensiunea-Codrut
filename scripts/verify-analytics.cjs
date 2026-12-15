@@ -9,6 +9,7 @@ const snapshot = process.argv[2];
 const realTag = !snapshot && process.env.ANALYTICS_REAL_TAG === '1';
 const originalDialog = snapshot && !readFileSync(resolve(snapshot, 'site.js'), 'utf8').includes('wholeMinimumNights');
 
+const legacyContacts = snapshot && !readFileSync(resolve(snapshot, 'site.js'), 'utf8').includes('const bookingRef =');
 const paths = ['/', '/en', '/intrebari-frecvente', '/bucatarie-si-gratar', '/iarna-in-moieciu', '/drum-bucuresti-moieciu', '/gdpr', '/atractii', '/ciubar', '/family', '/moieciuvsbran', '/trasee', '/weekend', '/cazare-moieciu-cu-ciubar', '/cazare-familii-moieciu', '/inchiriere-integrala-pensiune-moieciu', '/tarife-cazare-moieciu'];
 
 async function checkGuideAnalytics(context, base) {
@@ -110,7 +111,7 @@ async function checkPublicOffer(context, base) {
 async function checkRates(context, base, { d, f, minimum }) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(base + '/tarife-cazare-moieciu');
+  await page.goto(base + '/tarife-cazare-moieciu?note=PRIVATE_NOTE#PRIVATE_FRAGMENT');
   await page.waitForFunction(() => window.dataLayer?.some(entry => entry[0] === 'config'));
   const party = page.locator('#party');
   const nights = page.locator('#nights');
@@ -142,6 +143,11 @@ async function checkRates(context, base, { d, f, minimum }) {
     dialog.locator('.booking-submit').click(),
   ]);
   const message = new URL(whatsapp.url()).searchParams.get('text');
+  if (!legacyContacts) {
+    assert.match(message, /\n\(Ref: tarife-cazare-moieciu\)$/);
+    assert.equal(message.match(/\(Ref:/g).length, 1);
+    assert.doesNotMatch(message, /PRIVATE_/);
+  }
   assert.match(message, /prețul total și disponibilitatea/);
   assert.match(message, /Adulți: 4.*Copii: 2.*O cameră dublă și una de familie/s);
   assert.doesNotMatch(message, /\ble[iu]\b/, 'A calculated minimum must never become a quote');
@@ -380,7 +386,8 @@ async function checkMobileBookingAndGallery(context, base, minimum) {
     assert.match(message, /Adulți: 2.*Copii: 1/s);
     assert.match(message, /Cameră de familie/);
     assert.match(message, /ciubărul/);
-    assert.equal(await contactEvents(), initialEvents + 1);
+    if (!legacyContacts) assert.match(message, /\n\(Ref: Acasă\)$/);
+    assert.equal(await contactEvents(), initialEvents + (legacyContacts ? 1 : 0));
     assert.deepEqual(await formEvents(), ['availability_open', 'availability_open', 'availability_form_complete']);
     assert(!JSON.stringify(await page.evaluate(() => window.dataLayer)).includes('2099'), 'Booking details stay out of Google Analytics');
     assert.equal(tagRequests.length, 1, 'One Google tag after acceptance');
@@ -412,7 +419,7 @@ async function checkMobileBookingAndGallery(context, base, minimum) {
       }
     });
     const events = await page.evaluate(() => window.dataLayer.filter(entry => entry[0] === 'event').map(entry => Array.from(entry)));
-    assert(events.some(entry => entry[1] === 'click_whatsapp'));
+    assert.equal(await contactEvents(), initialEvents + (legacyContacts ? 2 : 1), 'Only direct WhatsApp clicks count here');
     assert(events.some(entry => entry[1] === 'click_phone'));
     assert(!JSON.stringify(events).includes('PRIVATE_'), 'Contact text and message URLs must not be sent');
     if (realTag) {
@@ -439,6 +446,12 @@ async function checkMobileBookingAndGallery(context, base, minimum) {
       await page.goto(base + path);
       assert.equal(await page.locator('[data-cookie-settings]').count(), 1, `Settings available on ${path}`);
       assert.equal(await page.locator('form').count(), 0, `Direct contact without a form on ${path}`);
+      if (!legacyContacts) {
+        const link = await page.locator('.mobile-actions a[href^="https://wa.me/"]').first().getAttribute('href');
+        const text = new URL(link).searchParams.get('text');
+        assert(text.endsWith('(Ref: ' + (path.slice(1) || 'Acasă') + ')'), path);
+        assert.equal(text.match(/\(Ref:/g).length, 1);
+      }
       assert.equal(await page.locator('.mobile-actions a[href^="https://wa.me/40742599860"]').count(), 1, `Mobile WhatsApp opens directly on ${path}`);
       assert.equal(await page.locator('.mobile-actions a[href="tel:+40742599860"]').count(), 1, `Mobile telephone opens directly on ${path}`);
       if (await page.locator('body.commercial-page').count()) await checkGallery(page);

@@ -218,9 +218,15 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") syncChoice();
   });
+  // Deduplicate one DOM action across listeners without suppressing later clicks.
+  const contacts = new WeakSet();
   window.codrutAnalytics = {
-    track(eventName, parameters) {
+    track(eventName, parameters, action) {
       if (!enabled || readChoice() !== "granted") return;
+      if (action instanceof Event && parameters?.contact_method === "whatsapp") {
+        if (contacts.has(action)) return;
+        contacts.add(action);
+      }
       window.gtag("event", eventName, parameters);
     },
   };

@@ -99,6 +99,17 @@ const cases = [
           for (const key of ['campaign_source', 'campaign_medium', 'campaign_name']) assert.equal(config[key], undefined, `${test.name}: no free campaign values`);
         }
         assert(!JSON.stringify(config).includes('PRIVATE_'), `${test.name}: config must not contain synthetic private markers`);
+        if (!snapshot && test === cases[0]) {
+          const names = await page.evaluate(() => {
+            const submit = new Event('submit');
+            const fields = { contact_method: 'whatsapp' };
+            window.codrutAnalytics.track('availability_form_complete', fields, submit);
+            window.codrutAnalytics.track('click_whatsapp', fields, submit);
+            window.codrutAnalytics.track('click_whatsapp', fields, new Event('click'));
+            return window.dataLayer.filter(row => row[0] === 'event').map(row => row[1]);
+          });
+          assert.deepEqual(names, ['availability_form_complete', 'click_whatsapp']);
+        }
         if (realTag) {
           await assert.doesNotReject(async () => {
             const deadline = Date.now() + 20000;

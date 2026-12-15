@@ -231,20 +231,20 @@ document.documentElement.classList.add("js");
   });
 
   // Contact and guide events share the same consent check and omit the query and fragment.
-  const sendAnalyticsEvent = (eventName, parameters) => {
+  const sendAnalyticsEvent = (eventName, parameters, action) => {
     try {
       window.codrutAnalytics?.track(eventName, {
         page_path: window.location.pathname,
         page_language: document.documentElement.lang || "ro",
         ...parameters,
-      });
+      }, action);
     } catch (error) {
       console.warn("Analytics event could not be recorded.", error);
     }
   };
 
-  const trackContact = (eventName, contactMethod) => {
-    sendAnalyticsEvent(eventName, { contact_method: contactMethod });
+  const trackContact = (eventName, contactMethod, action) => {
+    sendAnalyticsEvent(eventName, { contact_method: contactMethod }, action);
   };
 
   const guideBody = document.querySelector(".guide-page:not(.privacy-page) .guide-body");
@@ -255,6 +255,20 @@ document.documentElement.classList.add("js");
     ["/cazare-moieciu-cu-ciubar", "hot_tub"],
     ["/inchiriere-integrala-pensiune-moieciu", "whole"],
   ]);
+
+  // Only the canonical slug is public. Omit query parameters and fragments.
+  const canonical = document.querySelector('link[rel="canonical"]')?.href || "";
+  const route = canonical.match(/^https:\/\/pensiuneacodrut\.com\/([a-z0-9-]*)\/?$/)?.[1];
+  const bookingRef = "(Ref: " + (route || "Acasă") + ")";
+  document.querySelectorAll('a[href^="https://wa.me/"]').forEach(link => {
+    const url = new URL(link.href);
+    if (!/^\/\d+$/.test(url.pathname) || link.classList.contains("postcard-share")) return;
+    const body = url.searchParams.get("text") || "";
+    if (!body.endsWith(bookingRef)) {
+      url.searchParams.set("text", body ? body + "\n" + bookingRef : bookingRef);
+      link.href = url.href;
+    }
+  });
 
   const wholeMinimumNights = 2;
   const bookingCopy = isEnglish ? {
@@ -408,9 +422,9 @@ document.documentElement.classList.add("js");
         ];
         if (values.has("hotTub")) message.push(copy.hotTubMessage);
         const destination = new URL(bookingOpener.href);
+        message.push(bookingRef);
         destination.searchParams.set("text", message.join("\n"));
-        trackContact("availability_form_complete", "whatsapp");
-        trackContact("click_whatsapp", "whatsapp");
+        trackContact("availability_form_complete", "whatsapp", event);
         window.location.assign(destination.href);
       });
       prepareBooking = (opener) => {
@@ -467,7 +481,7 @@ document.documentElement.classList.add("js");
 
     const href = link.href;
     if (/^https:\/\/wa\.me\//i.test(href)) {
-      trackContact("click_whatsapp", "whatsapp");
+      trackContact("click_whatsapp", "whatsapp", event);
     } else if (/^tel:/i.test(href)) {
       trackContact("click_phone", "phone");
     } else if (/^mailto:/i.test(href)) {
