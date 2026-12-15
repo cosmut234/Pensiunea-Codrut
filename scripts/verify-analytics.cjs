@@ -1,10 +1,13 @@
-// Run with Playwright available via NODE_PATH or a local installation.
+// node verify-analytics.cjs [public-site-root] with Playwright on NODE_PATH or installed locally.
 // External requests are intercepted so these tests never enter production reports.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
 const { readFileSync, existsSync } = require('node:fs');
 const { resolve, extname } = require('node:path');
+const snapshot = process.argv[2];
+const realTag = !snapshot && process.env.ANALYTICS_REAL_TAG === '1';
+const originalDialog = snapshot && !readFileSync(resolve(snapshot, 'site.js'), 'utf8').includes('wholeMinimumNights');
 
 const paths = ['/', '/en', '/intrebari-frecvente', '/bucatarie-si-gratar', '/iarna-in-moieciu', '/drum-bucuresti-moieciu', '/gdpr', '/atractii', '/ciubar', '/family', '/moieciuvsbran', '/trasee', '/weekend', '/cazare-moieciu-cu-ciubar', '/cazare-familii-moieciu', '/inchiriere-integrala-pensiune-moieciu', '/tarife-cazare-moieciu'];
 
@@ -31,7 +34,8 @@ async function checkGuideAnalytics(context, base) {
     }
     click(document.querySelector('footer a[href="/#camere"]'));
     if (location.pathname === '/moieciuvsbran') {
-      click(article.querySelector('a[href*="query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc"]'));
+      click(article.querySelector('a[data-guesthouse-map]') ||
+        article.querySelector('a[href*="query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc"]'));
       click(article.querySelector('a[href*="/maps/dir/"]'));
       click(article.querySelector('a[href*="query_place_id=ChIJmVlBL8RHs0ARYKIzlHSwf_4"]'));
     }
@@ -57,7 +61,53 @@ async function checkGuideAnalytics(context, base) {
   await page.close();
 }
 
-async function checkRates(context, base) {
+// Read the public offer independently of the calculator and the booking script.
+async function checkPublicOffer(context, base) {
+  const page = await context.newPage();
+  await page.goto(base + '/inchiriere-integrala-pensiune-moieciu');
+  const note = await page.locator('.rate-note').textContent();
+  const minimum = Number(note.match(/Minimum ([1-9]\d{0,4}) /)?.[1]);
+  assert(minimum && note.includes(`Minimum ${minimum} ${minimum === 1 ? 'noapte' : 'nopți'}.`), 'Missing whole-house minimum');
+
+  await page.goto(base);
+  const business = await page.locator('script[type="application/ld+json"]').evaluate(script =>
+    JSON.parse(script.textContent)['@graph'].find(node => node['@type'] === 'LodgingBusiness'));
+  const rate = room => {
+    const offer = business.makesOffer.find(item => item.itemOffered['@id'].endsWith('/#' + room));
+    const price = offer.priceSpecification.minPrice;
+    assert(Number.isInteger(price) && price >= 1 && price <= 99999, 'Invalid price for ' + room);
+    return price;
+  };
+  const d = rate('double'), f = rate('family');
+  const faq = await page.locator('.faq-list').textContent();
+  const time = value => {
+    assert.match(value, /^(?:[01]\d|2[0-3]):[0-5]\d:00$/);
+    const [hour, minutes] = value.split(':').map(Number);
+    assert(faq.includes(value.slice(0, 5)));
+    return `${hour % 12 || 12}${minutes ? value.slice(2, 5) : ''} ${hour < 12 ? 'am' : 'pm'}`;
+  };
+  const arrival = time(business.checkinTime), departure = time(business.checkoutTime);
+  assert(faq.includes('după ora ' + business.checkinTime.slice(0, 5)));
+  assert(faq.includes('până la ora ' + business.checkoutTime.slice(0, 5)));
+  const notice = faq.match(/cel puțin (o zi|[1-9]\d{0,4} zile) înainte de sosire/);
+  assert(notice, 'Missing cancellation notice');
+  const days = notice[1] === 'o zi' ? 1 : parseInt(notice[1], 10);
+  await page.goto(base + '/en');
+  const english = await page.locator('.faq-list').textContent();
+  assert(english.includes('Check in after ' + arrival));
+  assert(english.includes('check out by ' + departure));
+  assert(english.includes(`at least ${days} ${days === 1 ? 'day' : 'days'} before arrival`));
+  await page.locator('#whole [data-booking="whole"]').click();
+  const wholeNote = page.locator('#booking-whole-note');
+  assert(await wholeNote.isVisible());
+  if (originalDialog) assert.equal(minimum, 2);
+  assert.equal(await wholeNote.textContent(), originalDialog ? 'Whole guesthouse bookings have a two-night minimum.' :
+    `Whole guesthouse bookings require at least ${minimum} ${minimum === 1 ? 'night' : 'nights'}.`);
+  await page.close();
+  return { d, f, minimum };
+}
+
+async function checkRates(context, base, { d, f, minimum }) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/tarife-cazare-moieciu');
@@ -65,14 +115,16 @@ async function checkRates(context, base) {
   const party = page.locator('#party');
   const nights = page.locator('#nights');
   const total = page.locator('output strong');
-  const nightly = [240, 320, 320, 480, 560, 640, 960];
+  const nightly = [d, f, f, 2*d, d+f, 2*f, 3*f];
   assert.equal(await party.locator('option').count(), nightly.length);
   assert.equal(await nights.locator('option').count(), 14);
   for (const [index, rate] of nightly.entries()) {
     await party.selectOption({ index });
     for (let n = 1; n <= 14; n++) {
       await nights.selectOption(String(n));
-      assert.equal(Number((await total.textContent()).replace(/\D/g, '')), n * rate, 'Starting rate for party ' + index);
+      const amount = n * rate;
+      assert.equal(await total.textContent(), `De la ${amount.toLocaleString('ro-RO')} ${amount === 1 ? 'leu' : 'lei'}`,
+        `Starting rate for party ${index}, ${n} nights`);
     }
   }
 
@@ -92,7 +144,7 @@ async function checkRates(context, base) {
   const message = new URL(whatsapp.url()).searchParams.get('text');
   assert.match(message, /prețul total și disponibilitatea/);
   assert.match(message, /Adulți: 4.*Copii: 2.*O cameră dublă și una de familie/s);
-  assert.doesNotMatch(message, /\blei\b/, 'A calculated minimum must never become a quote');
+  assert.doesNotMatch(message, /\ble[iu]\b/, 'A calculated minimum must never become a quote');
   assert.doesNotMatch(JSON.stringify(await page.evaluate(() => window.dataLayer)), /2099|2100|O cameră dublă/, 'No dates or room choices in analytics');
 
   await dialog.locator('.booking-close').click();
@@ -103,7 +155,7 @@ async function checkRates(context, base) {
   assert.equal(await dialog.locator('[value=combination]').count(), 0);
   assert.equal(await dialog.locator('[name=departure]').inputValue(), '2100-01-01');
   await dialog.locator('[name=stay]').selectOption('whole');
-  assert.equal(await dialog.locator('[name=departure]').evaluate(field => field.validity.rangeUnderflow), true);
+  assert.equal(await dialog.locator('[name=departure]').evaluate(field => field.validity.rangeUnderflow), minimum > 1);
   await page.close();
 }
 
@@ -170,7 +222,7 @@ async function checkPostcards(context, base) {
   await page.close();
 }
 
-async function checkMobileBookingAndGallery(context, base) {
+async function checkMobileBookingAndGallery(context, base, minimum) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -206,11 +258,18 @@ async function checkMobileBookingAndGallery(context, base) {
   assert((await departure.boundingBox()).width > 200, 'A complete date fits in a single column');
   await departure.fill('2100-01-01');
   await booking.locator('[name=stay]').selectOption('whole');
-  assert.equal(await departure.getAttribute('min'), '2100-01-02');
-  assert.equal(await departure.evaluate(input => input.checkValidity()), false);
-  assert(await booking.locator('#booking-date-note').isVisible());
-  await departure.fill('2100-01-02');
+  const earliest = new Date(Date.UTC(2099, 11, 31 + minimum)).toISOString().slice(0, 10);
+  assert.equal(await departure.getAttribute('min'), earliest);
+  assert.equal(await departure.evaluate(input => input.checkValidity()), minimum === 1);
+  const wholeNote = booking.locator('#booking-whole-note');
+  assert(await wholeNote.isVisible());
+  assert.equal(await wholeNote.textContent(), originalDialog ? 'Pentru pensiunea întreagă, sejurul minim este de două nopți.' :
+    `Pentru pensiunea întreagă, sejurul minim este de ${minimum} ${minimum === 1 ? 'noapte' : 'nopți'}.`);
+  const hint = booking.locator('#booking-date-note');
+  assert.equal(await hint.isVisible(), minimum > 1);
+  await departure.fill(earliest);
   assert(await departure.evaluate(input => input.checkValidity()));
+  assert(await hint.isHidden());
   await booking.locator('[name=adults]').fill('12');
   await booking.locator('[name=hotTub]').check();
   await page.keyboard.press('Escape');
@@ -220,12 +279,12 @@ async function checkMobileBookingAndGallery(context, base) {
   assert.equal(await booking.locator('[name=stay]').inputValue(), 'whole');
   assert.equal(await booking.locator('[name=adults]').inputValue(), '12');
   assert(await booking.locator('[name=hotTub]').isChecked());
-  assert.equal(await departure.inputValue(), '2100-01-02');
+  assert.equal(await departure.inputValue(), earliest);
   await page.close();
 }
 
 (async () => {
-  const root = resolve(__dirname, '..');
+  const root = snapshot ? resolve(snapshot) : resolve(__dirname, '..');
   const server = createServer((req, res) => {
     let path = new URL(req.url, 'http://localhost').pathname;
     if (path === '/') path = '/index.html';
@@ -237,18 +296,22 @@ async function checkMobileBookingAndGallery(context, base) {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  let browser;
   try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    browser = await chromium.launch({
+      channel: snapshot && process.platform !== 'win32' ? undefined : 'msedge',
+      headless: true,
+    });
+    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     const tagRequests = [];
     const collections = [];
     const errors = [];
     await context.route('**/*', route => {
       const url = route.request().url();
-      if (url.startsWith(base)) return route.continue();
-      if (url.includes('googletagmanager.com/gtag/js')) {
+      if (new URL(url).origin === base) return route.continue();
+      if (url.startsWith('https://www.googletagmanager.com/gtag/js?')) {
         tagRequests.push(url);
-        if (process.env.ANALYTICS_REAL_TAG) return route.continue();
+        if (realTag) return route.continue();
         return route.fulfill({ contentType: 'text/javascript', body: '' });
       }
       if (url.includes('google-analytics.com/') && url.includes('collect')) {
@@ -268,7 +331,8 @@ async function checkMobileBookingAndGallery(context, base) {
     await page.reload();
     assert.equal(tagRequests.length, 0, 'Refusal must survive reload without loading Google');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false);
-    await checkMobileBookingAndGallery(context, base);
+    const offer = await checkPublicOffer(context, base);
+    await checkMobileBookingAndGallery(context, base, offer.minimum);
     await checkPostcards(context, base);
     const heroBooking = page.locator('.hero-actions [data-booking]').first();
     await heroBooking.click();
@@ -326,7 +390,7 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal(config[2].allow_google_signals, false);
     assert.equal(commands.find(entry => entry[0] === 'consent' && entry[1] === 'default')[2].analytics_storage, 'denied');
     assert.equal(commands.find(entry => entry[0] === 'consent' && entry[1] === 'update')[2].analytics_storage, 'granted');
-    if (process.env.ANALYTICS_REAL_TAG) {
+    if (realTag) {
       await page.waitForFunction(() => window.google_tag_manager, { timeout: 20000 });
       await new Promise((resolve, reject) => {
         const deadline = Date.now() + 15000;
@@ -351,7 +415,7 @@ async function checkMobileBookingAndGallery(context, base) {
     assert(events.some(entry => entry[1] === 'click_whatsapp'));
     assert(events.some(entry => entry[1] === 'click_phone'));
     assert(!JSON.stringify(events).includes('PRIVATE_'), 'Contact text and message URLs must not be sent');
-    if (process.env.ANALYTICS_REAL_TAG) {
+    if (realTag) {
       await new Promise((resolve, reject) => {
         const deadline = Date.now() + 15000;
         const check = () => {
@@ -394,7 +458,7 @@ async function checkMobileBookingAndGallery(context, base) {
         banner.hidden = false;
         return width;
       });
-      if (process.env.ANALYTICS_SCREENSHOTS) {
+      if (!snapshot && process.env.ANALYTICS_SCREENSHOTS) {
         await page.screenshot({ path: resolve(process.env.ANALYTICS_SCREENSHOTS, `analytics-${width}.png`) });
       }
       assert(await page.evaluate(baseline => document.documentElement.scrollWidth <= baseline, baselineWidth), `Banner must not add overflow at ${width}px`);
@@ -441,9 +505,9 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal((await context.cookies()).find(cookie => cookie.name === 'codrut_analytics_consent')?.value, 'denied', 'Withdrawal is saved in the essential preference cookie');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false, 'Saved refusal keeps the banner closed');
     await checkGuideAnalytics(context, base);
-    await checkRates(context, base);
+    await checkRates(context, base, offer);
     const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-    await noJsContext.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    await noJsContext.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
     const noJsPage = await noJsContext.newPage();
     for (const path of paths) {
       await noJsPage.goto(base + path);
@@ -454,10 +518,10 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal(await noJsPage.locator('[data-budget]').isVisible(), false);
     await noJsContext.close();
     console.log('Analytics verified: consent, refusal, reload, withdrawal, cookies, guide links, maps, direct contact events, rate calculator, ' + paths.length + ' pages, RO/EN, mobile/desktop and contact without JavaScript.');
-    if (process.env.ANALYTICS_REAL_TAG) console.log(`Real Google tag verified; ${collections.length} collection requests intercepted, none sent to reports.`);
+    if (realTag) console.log(`Real Google tag verified; ${collections.length} collection requests intercepted, none sent to reports.`);
     await context.close();
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,4 +1,4 @@
-// Run with Playwright on NODE_PATH; ANALYTICS_REAL_TAG=1 also checks emitted payloads.
+// node verify-attribution.cjs [public-site-root]. Explicit snapshots always run offline.
 // Every collection request is intercepted before navigation and never forwarded.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -6,6 +6,8 @@ const { createServer } = require('node:http');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 
+const snapshot = process.argv[2];
+const realTag = !snapshot && process.env.ANALYTICS_REAL_TAG === '1';
 const measurementId = 'G-WFJ6KDGGWN';
 const campaign = 'profil-2026-10';
 const cases = [
@@ -26,7 +28,8 @@ const cases = [
 ];
 
 (async () => {
-  const source = readFileSync(resolve(__dirname, '../analytics.js'));
+  const root = snapshot ? resolve(snapshot) : resolve(__dirname, '..');
+  const source = readFileSync(resolve(root, 'analytics.js'));
   const fixture = '<!doctype html><html lang="ro"><head><meta charset="utf-8"><script defer src="/analytics.js"></script></head><body><h1>Local attribution test</h1><footer></footer></body></html>';
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://127.0.0.1').pathname;
@@ -41,7 +44,10 @@ const cases = [
   let totalCollections = 0;
   const scriptCache = new Map();
   try {
-    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    browser = await chromium.launch({
+      channel: snapshot && process.platform !== 'win32' ? undefined : 'msedge',
+      headless: true,
+    });
     for (const test of cases) {
       const context = await browser.newContext({ serviceWorkers: 'block' });
       const payloads = [];
@@ -57,7 +63,7 @@ const cases = [
           && request.method() === 'GET' && url.searchParams.get('id') === measurementId;
         if (isTag) {
           tags++;
-          if (!process.env.ANALYTICS_REAL_TAG) return route.fulfill({ contentType: 'text/javascript', body: '' });
+          if (!realTag) return route.fulfill({ contentType: 'text/javascript', body: '' });
           if (!scriptCache.has(url.href)) {
             const response = await route.fetch({ maxRedirects: 0, headers: { ...request.headers(), referer: base + '/' } });
             assert.equal(response.status(), 200, 'Official tag script must return HTTP 200');
@@ -93,7 +99,7 @@ const cases = [
           for (const key of ['campaign_source', 'campaign_medium', 'campaign_name']) assert.equal(config[key], undefined, `${test.name}: no free campaign values`);
         }
         assert(!JSON.stringify(config).includes('PRIVATE_'), `${test.name}: config must not contain synthetic private markers`);
-        if (process.env.ANALYTICS_REAL_TAG) {
+        if (realTag) {
           await assert.doesNotReject(async () => {
             const deadline = Date.now() + 20000;
             while (!payloads.some(row => row.en === 'page_view' && row.tid === measurementId)) {
@@ -112,7 +118,7 @@ const cases = [
         assert.deepEqual(errors, [], `${test.name}: no browser script errors`);
       } finally { await context.close(); }
     }
-    console.log(`Attribution verified: ${cases.length} cases; ${totalCollections} collection requests intercepted, none forwarded; ${process.env.ANALYTICS_REAL_TAG ? 'real tag payloads' : 'local config commands'} checked.`);
+    console.log(`Attribution verified: ${cases.length} cases; ${totalCollections} collection requests intercepted, none forwarded; ${realTag ? 'real tag payloads' : 'local config commands'} checked.`);
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));

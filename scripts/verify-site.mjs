@@ -1,8 +1,13 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = process.argv[2] ? resolve(process.argv[2]) : resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const factsFile = resolve(root, "data/pensiune_facts.json");
+// The publisher supplies only the public fields, even when the checkout has no data directory.
+const facts = process.argv[3] === "--published" ? JSON.parse(readFileSync(0, "utf8"))
+  : existsSync(factsFile) ? JSON.parse(readFileSync(factsFile, "utf8")) : null;
+const location = facts?.location;
 const pages = [
   "index.html",
   "en.html",
@@ -22,8 +27,17 @@ const pages = [
   "cazare-familii-moieciu.html",
   "inchiriere-integrala-pensiune-moieciu.html",
 ];
+// Keep required routes above, and apply the same checks to future guides.
+for (const file of readdirSync(root)) {
+  if (file.endsWith(".html") && !file.startsWith("vedere-") && !pages.includes(file)) pages.push(file);
+}
 const errors = [];
 const sources = new Map(pages.map((page) => [page, readFileSync(resolve(root, page), "utf8")]));
+const arrival = facts?.policies.check_in_after ?? sources.get("index.html").match(/după ora (\d\d:\d\d)/)?.[1];
+const departure = facts?.policies.check_out_by ?? sources.get("index.html").match(/până la ora (\d\d:\d\d)/)?.[1];
+// Pinned GitHub snapshots can predate the DN73F directions rollout.
+const legacyMaps = !sources.get("index.html").includes("data-guesthouse-map")
+  && sources.get("index.html").includes("query_place_id=ChIJwTv00os3s0ARm7v3Bo26CHc");
 const sitemap = readFileSync(resolve(root, "sitemap.xml"), "utf8");
 const imageMap = new Map([...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)]
   .map(([, url, entry]) => [url, [...entry.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(match => match[1])]));
@@ -89,7 +103,7 @@ for (const page of pages) {
       }
       for (const business of graph.filter(node => node["@type"] === "LodgingBusiness")) {
         if (business.taxID !== taxId) errors.push(`${page}: check the LodgingBusiness taxID`);
-        if (business.checkinTime !== "15:00:00" || business.checkoutTime !== "11:00:00" ||
+        if (business.checkinTime !== arrival + ":00" || business.checkoutTime !== departure + ":00" ||
             !business.petsAllowed || business.paymentAccepted?.length !== 3) {
           errors.push(`${page}: check the stay and payment policies`);
         }
@@ -124,7 +138,32 @@ for (const page of pages) {
     }
   }
 
+  if (location && ["index.html", "en.html", "drum-bucuresti-moieciu.html"].includes(page)) {
+    if (!legacyMaps && (!location.access.includes("DN73F") || !html.includes("DN73F") ||
+        !html.includes(location.address + ", " + location.locality))) errors.push(page + ": address differs from facts");
+    if (page !== "drum-bucuresti-moieciu.html") {
+      for (const [field, value] of Object.entries({ streetAddress: location.address, addressLocality: location.locality,
+        addressRegion: location.county, postalCode: location.postcode })) {
+        if (!html.includes(JSON.stringify(field) + ": " + JSON.stringify(value))) errors.push(page + ": check " + field);
+      }
+    }
+  }
   const refs = [...html.matchAll(/(?:src|href)=(["'])(.*?)\1/gi)].map((match) => match[2]);
+  // The business listing is useful for reviews, but its pin is behind the property.
+  const maps = refs.filter(ref => ref.startsWith("https://www.google.com/maps/"))
+    .map(ref => new URL(ref.replaceAll("&amp;", "&")));
+  const road = "45.48779,25.32388";
+  const routes = maps.filter(url => url.pathname === "/maps/dir/").map(url => url.searchParams);
+  if (!legacyMaps && (!routes.some(params => !params.has("origin") && params.get("destination") === road) ||
+      routes.some(params => [params.get("origin_place_id"), params.get("destination_place_id")]
+        .includes("ChIJwTv00os3s0ARm7v3Bo26CHc")))) {
+    errors.push(`${page}: check directions to and from the guesthouse on DN73F`);
+  }
+  if (!legacyMaps && ["index.html", "en.html", "drum-bucuresti-moieciu.html"].includes(page) &&
+      !maps.some(({ searchParams: params }) => params.get("map_action") === "pano" &&
+        params.get("pano") === "_f_BxZZg0hfF0Fd1GwDVOw" && params.get("viewpoint") === "45.4878072,25.3239081")) {
+    errors.push(`${page}: missing Street View of the entrance at 418 DN73F`);
+  }
   for (const [, candidates] of html.matchAll(/\b(?:image)?srcset="([^"]+)"/gi)) {
     for (const candidate of candidates.split(",")) refs.push(candidate.trim().split(/\s+/)[0]);
   }
@@ -184,11 +223,37 @@ for (const localizedHome of ["index.html", "en.html"]) {
 }
 
 const rates = sources.get("tarife-cazare-moieciu.html");
+const calculator = readFileSync(resolve(root, "site.js"), "utf8");
+// A weekly editorial preview may still use the original two-night dialog.
+// The rate publisher (--published) must always produce the upgraded form.
+const originalDialog = legacyMaps && !facts && !calculator.includes("wholeMinimumNights") &&
+  calculator.includes('stay.value === "whole" ? 2 : 1') &&
+  calculator.includes("wholeNote.hidden = nights === 1;") &&
+  calculator.includes("Whole guesthouse bookings have a two-night minimum.") &&
+  calculator.includes("Pentru pensiunea întreagă, sejurul minim este de două nopți.");
+const minimum = originalDialog ? 2 : Number(calculator.match(/const wholeMinimumNights = (\d+);/)?.[1]);
+if (!minimum || (facts && minimum !== facts.whole_property.minimum_nights) ||
+    (!originalDialog && (
+    !calculator.includes('stay.value === "whole" ? wholeMinimumNights : 1') ||
+    !calculator.includes('wholeNote.hidden = stay.value !== "whole"') ||
+    !calculator.includes('wholeMinimumNights === 1 ? "night" : "nights"') ||
+    !calculator.includes('wholeMinimumNights === 1 ? "noapte" : "nopți"'))) ||
+    !sources.get("inchiriere-integrala-pensiune-moieciu.html").includes(
+      `Minimum ${minimum} ${minimum === 1 ? "noapte" : "nopți"}`)) {
+  errors.push("site.js: check the whole-house minimum, both booking messages and the departure limit");
+}
 for (const [room, id] of [["double", "tarif-dubla"], ["family", "tarif-familie"]]) {
   const card = sources.get("index.html").split('<article id="' + room + '"')[1]?.split("</article>")[0];
-  const price = Number(card?.match(/<strong>(\d+) lei<\/strong>/)?.[1]);
+  const price = Number(card?.match(/<strong>(\d+) le[iu]<\/strong>/)?.[1]);
+  const english = sources.get("en.html").split('<article id="' + room + '"')[1]?.split("</article>")[0];
+  if (!english?.includes(`<strong>${price} RON</strong>`)) errors.push("en.html: check the price for " + room);
   const row = rates.split('<td id="' + id + '">')[1]?.split("</tr>")[0];
-  if (!price || row !== [price, price * 2, price * 3].join("</td><td>") + "</td>") {
+  const rateSource = originalDialog ? 'getElementById("' + id + '").textContent);' :
+    'getElementById("' + id + '")?.textContent) || ' + price + ';';
+  if (!calculator.includes(rateSource)) {
+    errors.push("site.js: check calculator rate for " + room);
+  }
+  if (!price || (facts && price !== facts.rooms[room].from_ron_per_room_night) || row !== [price, price * 2, price * 3].join("</td><td>") + "</td>") {
     errors.push('tarife-cazare-moieciu.html: check the 1–3 night prices for ' + room + ' against the home page');
   }
 }

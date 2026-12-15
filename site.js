@@ -256,11 +256,12 @@ document.documentElement.classList.add("js");
     ["/inchiriere-integrala-pensiune-moieciu", "whole"],
   ]);
 
+  const wholeMinimumNights = 2;
   const bookingCopy = isEnglish ? {
     title: "Check availability", intro: "Send your dates on WhatsApp. Your host will confirm availability and the total price.",
     close: "Close", arrival: "Check-in", departure: "Check-out", adults: "Adults", children: "Children",
     stay: "Accommodation", unsure: "I haven’t decided yet", double: "Double room", family: "Family room",
-    whole: "Whole guesthouse", wholeNote: "Whole guesthouse bookings have a two-night minimum.",
+    whole: "Whole guesthouse", wholeNote: `Whole guesthouse bookings require at least ${wholeMinimumNights} ${wholeMinimumNights === 1 ? "night" : "nights"}.`,
     earliest: "Earliest check-out",
     hotTub: "I’m interested in the hot tub", submit: "Continue to WhatsApp",
     greeting: "Hello! I’d like to check availability at Pensiunea Codruț.",
@@ -269,7 +270,7 @@ document.documentElement.classList.add("js");
     title: "Verifică disponibilitatea", intro: "Trimite perioada pe WhatsApp. Gazda îți confirmă locurile și prețul total.",
     close: "Închide", arrival: "Sosire", departure: "Plecare", adults: "Adulți", children: "Copii",
     stay: "Tipul de cazare", unsure: "Încă nu m-am hotărât", double: "Cameră dublă", family: "Cameră de familie",
-    whole: "Pensiunea întreagă", wholeNote: "Pentru pensiunea întreagă, sejurul minim este de două nopți.",
+    whole: "Pensiunea întreagă", wholeNote: `Pentru pensiunea întreagă, sejurul minim este de ${wholeMinimumNights} ${wholeMinimumNights === 1 ? "noapte" : "nopți"}.`,
     earliest: "Prima zi posibilă pentru plecare",
     hotTub: "Mă interesează și ciubărul", submit: "Continuă pe WhatsApp",
     greeting: "Bună ziua! Aș dori să verific disponibilitatea la Pensiunea Codruț.",
@@ -295,15 +296,15 @@ document.documentElement.classList.add("js");
 
   const budget = document.querySelector("[data-budget]");
   if (budget) {
-    const doubleRate = Number(document.getElementById("tarif-dubla").textContent);
-    const familyRate = Number(document.getElementById("tarif-familie").textContent);
+    const doubleRate = Number(document.getElementById("tarif-dubla")?.textContent) || 240;
+    const familyRate = Number(document.getElementById("tarif-familie")?.textContent) || 320;
     const updateEstimate = () => {
       const plan = budget.querySelector("#party").selectedOptions[0].dataset;
       const nights = Number(budget.querySelector("#nights").value);
       const total = (plan.double * doubleRate + plan.family * familyRate) * nights;
       budget.querySelector("output span").textContent =
         `${plan.rooms} · ${nights} ${nights === 1 ? "noapte" : "nopți"}`;
-      budget.querySelector("output strong").textContent = `De la ${total.toLocaleString("ro-RO")} lei`;
+      budget.querySelector("output strong").textContent = `De la ${total.toLocaleString("ro-RO")} ${total === 1 ? "leu" : "lei"}`;
     };
     budget.addEventListener("change", updateEstimate);
     updateEstimate();
@@ -365,9 +366,9 @@ document.documentElement.classList.add("js");
       const wholeNote = bookingDialog.querySelector("#booking-whole-note");
       const dateNote = bookingDialog.querySelector("#booking-date-note");
       const updateDeparture = () => {
-        const nights = stay.value === "whole" ? 2 : 1;
+        const nights = stay.value === "whole" ? wholeMinimumNights : 1;
         setDateLimits(arrival, departure, nights);
-        wholeNote.hidden = nights === 1;
+        wholeNote.hidden = stay.value !== "whole";
         dateNote.textContent = departure.validity.rangeUnderflow
           ? `${copy.earliest} · ${dateFormatter.format(new Date(departure.min))}` : "";
       };
