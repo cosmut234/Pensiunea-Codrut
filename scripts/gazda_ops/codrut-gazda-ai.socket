@@ -1,0 +1,13 @@
+[Unit]
+Description=Private Pensiunea Codrut conversation socket
+
+[Socket]
+ListenStream=/run/codrut-gazda-ai.sock
+SocketUser=codrut-notify
+SocketMode=0600
+Accept=yes
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

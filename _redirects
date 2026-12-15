@@ -1,3 +1,11 @@
+# Internal SEO inputs and owner reports must stay outside the public site.
+/data/*               /                  302!
+/reports/*            /                  302!
+/.agents/*            /                  302!
+/scripts/gazda/*       /                  302!
+/scripts/gazda_ops/*   /                  302!
+/AGENTS.md             /                  302!
+/SEO_AUTOMATION.md    /                  302!
 /index.html            /                  301!
 /en.html               /en                301!
 /tarife-cazare-moieciu.html /tarife-cazare-moieciu 301!

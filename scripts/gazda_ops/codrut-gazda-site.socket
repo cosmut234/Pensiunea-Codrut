@@ -1,0 +1,13 @@
+[Unit]
+Description=Private Pensiunea Codrut verified publication socket
+
+[Socket]
+ListenStream=/run/codrut-gazda-site.sock
+SocketUser=codrut-notify
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

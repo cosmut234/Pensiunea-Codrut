@@ -1,0 +1,29 @@
+[Unit]
+Description=Single private conversation turn for the ChatGPT account owner
+
+[Service]
+User=codrut-author
+WorkingDirectory=/tmp
+EnvironmentFile=/etc/codrut-seo/chat.env
+Environment=CODEX_HOME=/var/lib/codrut-author/.codex
+ExecStart=/usr/bin/python3 -B /opt/codrut-seo/app/scripts/chat_worker.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+RuntimeMaxSec=85
+MemoryMax=600M
+CPUQuota=70%
+Nice=10
+TasksMax=120
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/lib/codrut-author/.codex
+InaccessiblePaths=-/etc/codrut-seo -/var/lib/codrut-seo -/var/lib/codrut-notify -/var/lib/codrut-author/last-run.log -/var/lib/codrut-author/proposal.json -/srv/northstar -/opt/northai -/run/docker.sock
+LimitCORE=0

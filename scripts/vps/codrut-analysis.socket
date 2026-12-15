@@ -1,0 +1,13 @@
+[Unit]
+Description=Local request for a checked SEO preview
+
+[Socket]
+ListenStream=/run/codrut-analysis.sock
+SocketUser=codrut-notify
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

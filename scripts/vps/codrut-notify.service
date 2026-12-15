@@ -1,0 +1,38 @@
+[Unit]
+Description=Pensiunea Codrut private Telegram reports
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/codrut-seo/telegram.token
+
+[Service]
+Type=simple
+User=codrut-notify
+EnvironmentFile=-/etc/codrut-seo/chat.env
+EnvironmentFile=-/etc/codrut-seo/notify.env
+LoadCredential=telegram.token:/etc/codrut-seo/telegram.token
+LoadCredential=github.token:/etc/codrut-seo/github.token
+ReadWritePaths=/opt/codrut-seo/app/facts
+StateDirectory=codrut-notify
+StateDirectoryMode=0700
+RuntimeDirectory=codrut-notify
+RuntimeDirectoryMode=0700
+BindReadOnlyPaths=/var/lib/codrut-seo/delivery:/run/codrut-notify/reports
+ExecStart=/opt/codrut-seo/setup/venv/bin/python -B /opt/codrut-seo/app/scripts/telegram_reports.py
+Restart=on-failure
+RestartSec=60
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+InaccessiblePaths=-/srv/northstar -/opt/northai -/run/docker.sock
+LimitCORE=0
+Environment=PATH=/opt/codrut-seo/bin:/usr/local/bin:/usr/bin:/bin
+MemoryMax=384M
+TasksMax=12
+
+[Install]
+WantedBy=multi-user.target

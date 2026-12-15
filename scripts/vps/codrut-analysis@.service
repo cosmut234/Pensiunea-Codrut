@@ -1,0 +1,34 @@
+[Unit]
+Description=Checked SEO preview requested via Telegram
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=MODE=preview
+Environment=BOT_PREVIEW=1
+ExecStart=/bin/bash /opt/codrut-seo/app/scripts/weekly.sh
+ExecStopPost=/usr/sbin/runuser -u codrut-seo -- /usr/bin/python3 -B /opt/codrut-seo/app/scripts/analysis_result.py
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+RuntimeDirectory=codrut-seo
+RuntimeDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=30min
+Nice=15
+CPUQuota=80%
+MemoryHigh=768M
+MemoryMax=1152M
+MemorySwapMax=256M
+TasksMax=256
+IOWeight=20
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/lib/codrut-seo /var/lib/codrut-author /var/lib/codrut-check
+InaccessiblePaths=-/srv/northstar -/opt/northai -/run/docker.sock
+LimitCORE=0

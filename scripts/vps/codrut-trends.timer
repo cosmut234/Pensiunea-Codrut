@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Google Trends collection in Romania
+
+[Timer]
+OnCalendar=*-*-* 07:30:00 Europe/Bucharest
+Persistent=true
+AccuracySec=1min
+Unit=codrut-trends.service
+
+[Install]
+WantedBy=timers.target

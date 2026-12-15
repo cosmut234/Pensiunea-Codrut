@@ -1,0 +1,7 @@
+trendspy==0.1.6
+google-auth[requests]==2.63.6
+requests==2.34.2
+urllib3==2.8.0
+tzdata>=2025.1
+python-dateutil==2.9.0.post0
+Pillow==13.0.0
