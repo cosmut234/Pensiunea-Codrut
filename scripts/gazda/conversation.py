@@ -1,12 +1,13 @@
 """The same phone conversation runs for the host and for the isolated trial."""
 import asyncio
 import re
+import unicodedata
 from datetime import date
 
 from . import photos, publishing, ui
 from .assistant import checked
 from .calendar_ro import DAY, describe, local, next_ping, parse_due, season
-from .guard import PERSONAL, fold, suspicious
+from .guard import PERSONAL, redact, reported, suspicious
 from .changes import delta, scheduled
 from .store import token
 
@@ -20,7 +21,33 @@ def trim(state, now):
     for name in ("drafts", "listen", "ideas"):
         current = [(k, v) for k, v in state.get(name, {}).items() if v["expires"] > now]
         state[name] = dict(current[-12:])
+    if "last" in state and state["last"] not in state["drafts"]:
+        state.pop("last")
+        state.pop("history", None)
+    if state["drafts"].get(state.get("last"), {}).get("kind") == "guest":
+        # Older versions included the last private answer in general history.
+        state.pop("history", None)
     return state
+
+
+def telegram_parts(body, limit=4096):
+    """Split at a natural boundary when possible, preserving all whitespace and emoji."""
+    while len(body.encode("utf-16-le")) > 2 * limit:
+        # Never cut a surrogate pair, a combining sequence or a joined emoji in half.
+        prefix = body.encode("utf-16-le")[:2 * limit].decode("utf-16-le", errors="ignore")
+        end = len(prefix)
+        boundary = max(prefix.rfind("\n"), prefix.rfind(" "))
+        if boundary > end // 2:
+            end = boundary + 1
+        else:
+            while end > 0 and (body[end - 1] == "\u200d" or body[end] in "\u200d\ufe0f"
+                               or "\U0001f3fb" <= body[end] <= "\U0001f3ff"
+                               or unicodedata.combining(body[end])):
+                end -= 1
+            end = end or len(prefix)
+        yield body[:end]
+        body = body[end:]
+    yield body
 
 
 class Conversation:
@@ -53,8 +80,15 @@ class Conversation:
         self.store.mark(self.scope, self.posted, self.now, posted=True)
         self.store.set(self.key, trim(self.state, self.app.clock()))
 
-    def send(self, body, markup=None, **options):
-        self.messages.append(ui.message(body, markup, **options))
+    def send(self, body, markup=None, *, photo=None, voice=False):
+        if photo and len(body.encode("utf-16-le")) <= 2 * 1024:
+            self.messages.append(ui.message(body, markup, photo=photo))
+            return
+        if photo:
+            self.messages.append(ui.message("", photo=photo))
+        parts = list(telegram_parts(body))
+        for i, part in enumerate(parts):
+            self.messages.append(ui.message(part, markup if i == len(parts)-1 else None, voice=voice))
 
     def buttons(self, *rows):
         return ui.inline(self.scope, *rows)
@@ -70,49 +104,49 @@ class Conversation:
     async def ask(self, task, text="", *, images=(), **extra):
         state = self.state
         context = dict(now=local(self.sent_at).isoformat(timespec="seconds"), facts=self.facts,
-                       text=text, mode=state.get("mode", ""), history=state.get("history", []),
-                       profile=state.get("profile", []), recent=state.get("recent", []))
+                       text=text, mode=state.get("mode", ""), history=[],
+                       profile=[] if task in ("guest", "vision") else state.get("profile", []),
+                       recent=state.get("recent", []) if task in ("idea", "proactive") else [])
         context.update(extra)
         return await asyncio.to_thread(self.app.ai.ask, task, context, tuple(images))
 
     async def write(self, task, text="", **extra):
         result = await self.ask(task, text, **extra)
-        return checked(result["text"], self.facts)
+        return checked(result["text"], self.facts, task=task, context=dict(text=text, **extra))
+
+    def clear_topic(self):
+        for field in ("last", "history", "mode", "context"):
+            self.state.pop(field, None)
 
     def remember(self, text, body):
-        history = self.state.get("history", [])
-        history.append(dict(user=PERSONAL.sub("…", text)[:450], assistant=body[:500]))
-        self.state.update(history=history[-6:], expires=self.now+12*3600)
+        exchange = dict(user=redact(text)[:500], assistant=redact(body)[:500])
+        self.state.update(history=(self.state.get("history", []) + [exchange])[-6:], expires=self.now+12*3600)
 
     def remember_idea(self, body):
         self.state["recent"] = (self.state.get("recent", []) + [body[:230]])[-6:]
 
     async def welcome(self):
+        self.clear_topic()
         self.state["started"] = True
         self.state.setdefault("next_ping", next_ping(self.now))
-        body = await self.write("welcome", hint="Poate trimite direct o poză, un mesaj sau poate vorbi. O singură frază.")
+        body = await self.write("welcome")
         self.send(body, ui.home())
 
     async def prompt(self, action):
+        self.clear_topic()
         self.state.update(mode=action, expires=self.now + 1800)
-        self.state.pop("last", None)
-        self.state.pop("history", None)
         hint = ""
         if action == "guest":
             hint = "Poate vorbi, scrie sau trimite poza conversației. Invit-o să ascundă numele și numerele."
         if action == "change":
-            hint = ("Gazda vede deja valorile din fișă. Întreab-o într-o frază ce schimbăm și de când. "
-                    "Poate să îți spună prin voce. Nu enumera reguli sau cifre.")
+            hint = "Gazda vede deja valorile din fișă și poate răspunde prin voce."
         body = await self.write(action + "_prompt", hint=hint)
         if action == "change":
             body = publishing.current_terms(self.facts) + "\n\n" + body
         self.answer(body, [("Înapoi", "back")], listen=True)
 
     async def idea(self, proactive=False):
-        if proactive:
-            body = await self.write("proactive", hint="O singură întrebare sau provocare ușoară, potrivită orei.")
-        else:
-            body = await self.write("idea")
+        body = await self.write("proactive" if proactive else "idea")
         self.remember_idea(body)
         key = token()
         self.state["ideas"][key] = dict(body=body, expires=self.now + 2*DAY)
@@ -122,28 +156,34 @@ class Conversation:
             self.state["next_ping"] = next_ping(self.app.clock())
 
     async def draft(self, kind, text="", *, visual=(), keys=(), previous="", photo=None,
-                    group=None, forwarded=False, hint=""):
-        if kind == "guest":
-            # Never include an older tourist's question in a new private reply.
-            extra = dict(history=[], mode="guest", forwarded=forwarded, recent=[])
-            hint += " Răspuns politicos pentru turist. Verificarea se face în caiet. Dacă se poate, sub 240 de caractere."
-        else:
-            extra = dict(history=[])
-            hint += " Gazda vorbește firesc la persoana întâi. Pleacă de la un detaliu concret, fără clișee."
-        body = await self.write(kind, text, visual=list(visual), previous=previous, hint=hint.strip(), **extra)
+                    group=None, forwarded=False, hint="", history=()):
+        self.clear_topic()
+        history = list(history) if kind == "post" else []
+        body = await self.write(kind, text, visual=list(visual), previous=previous, hint=hint,
+                                history=history, mode=kind, forwarded=forwarded)
         if kind == "guest" and suspicious({"text": text, "visual": visual}):
-            self.state.update(mode="", history=[])
             return self.answer(body, listen=True)
         key = token()
         draft = dict(kind=kind, body=body, keys=list(keys), group=group or key,
                      expires=self.now + (2*DAY if kind == "post" else 12*3600))
         self.state["drafts"][key] = draft
-        self.state.update(last=key, mode="", history=[])
-        self.remember("" if kind == "guest" else text, body)
+        self.state.update(last=key, expires=self.now + 12*3600)
         if kind == "post":
+            self.state["history"] = history
+            self.remember(text or hint, body)
+            draft["history"] = self.state["history"]
             self.remember_idea(body)
             self.shown.extend(keys)
         self.send(body, ui.compose_controls(self.scope, key, draft, self.voice), photo=photo)
+
+    async def revise(self, draft, text="", hint=""):
+        visual, history = [], []
+        if draft["kind"] == "post":
+            visual = self.store.photo_context(self.scope, draft["keys"])
+            active = self.state["drafts"].get(self.state.get("last"))
+            history = (self.state if active is draft else draft).get("history", [])
+        return await self.draft(draft["kind"], text, previous=draft["body"], group=draft["group"],
+                                keys=draft["keys"], visual=visual, history=history, hint=hint)
 
     async def archive(self, text=""):
         key, meta = self.store.choose(self.scope, season(self.now), self.now, self.state.get("last_photo"))
@@ -156,6 +196,7 @@ class Conversation:
                          hint="Poza este din album. Evită indicații despre vremea sau momentul de acum.")
 
     async def receive_photos(self, parts, text, guest):
+        self.clear_topic()
         try:
             if len(parts) > 10 or not all(p.get("image") for p in parts):
                 raise ValueError("Invalid album")
@@ -187,8 +228,7 @@ class Conversation:
         self.state["last_photo"] = keys[0]
         if len(items) > 1:
             self.send(f"📷 Pentru început aș alege poza {cover+1}. Am păstrat {len(set(keys))} din {len(items)} în album.")
-        await self.draft("post", text, visual=[items[i] for i in order], keys=keys,
-                         hint="Scrie o singură postare pentru toate cadrele potrivite, fără să le enumeri.")
+        await self.draft("post", text, visual=[items[i] for i in order], keys=keys)
 
     def agenda(self, page=0):
         self.messages.append(ui.agenda(self.scope, self.store.agenda(self.scope),
@@ -197,7 +237,7 @@ class Conversation:
     async def reminder(self, result, text):
         try:
             when = parse_due(result["due"], self.app.clock())
-            title = checked(result["title"], self.facts)
+            title = checked(result["title"], self.facts, task="reminder")
             if len(title) > 250 or "\n" in title:
                 raise ValueError("Invalid reminder")
         except (ValueError, KeyError, TypeError):
@@ -257,34 +297,42 @@ class Conversation:
             self.answer("Verific schimbarea pe site. Îți scriu când e gata.")
 
     async def route(self, text):
-        mode = self.state.get("mode")
-        if mode == "guest":
+        if self.state.get("mode") == "guest":
             return await self.draft("guest", text, forwarded=True)
-        last = self.state.get("drafts", {}).get(self.state.get("last"))
-        # A previous visitor's details cannot inform a new tourist's answer.
-        revision = bool(last and re.search(
-            r"\b(?:rescrie|reformuleaza|scurteaza|mai (?:scurt\w*|cald\w*|politicos\w*|simpl\w*|natural\w*)|"
-            r"alta varianta|textul (?:acesta|anterior)|raspunsul (?:acesta|anterior)|adauga|scoate)\b", fold(text))
-            and not re.search(r"\b(?:alt\w* (?:turist\w*|oaspete|client\w*)|intreaba|tocmai mi)\b", fold(text)))
-        if last and not revision:
-            self.state.pop("history", None)
-            self.state.pop("last", None)
-        result = await self.ask("route", text, previous=last["body"] if revision else "")
+        last = self.state["drafts"].get(self.state.get("last"))
+        private = reported(text)
+        context = dict(history=[] if private else self.state.get("history", []))
+        if last and not private:
+            if last["kind"] == "post":
+                context.update(previous=last["body"], visual=self.store.photo_context(self.scope, last["keys"]))
+            else:
+                # The router may choose an explicit edit without ever reading a visitor's reply.
+                context.update(mode="guest_draft", history=[])
+        result = await self.ask("route", text, **context)
         kind = result["kind"]
         pref = result.get("preference", "").strip()
-        if (kind == "answer" and pref and pref in text and len(pref) <= 140 and pref.isprintable()
+        if (kind in ("answer", "new_topic") and not private and pref and pref in text
+                and len(pref) <= 140 and pref.isprintable()
                 and not PERSONAL.search(pref) and not re.search(r"@|https?:|\d{3}|\blei\b", pref, re.I)):
             profile = self.state.get("profile", [])
             self.state["profile"] = [s for s in profile if s != pref][-19:] + [pref]
-        if kind == "answer":
-            body = checked(result["text"], self.facts)
-            self.remember(text, body)
+        if kind in ("answer", "new_topic"):
+            body = checked(result["text"], self.facts, task="answer")
+            if private or kind == "new_topic" or (last and last["kind"] == "guest"):
+                self.clear_topic()
+            if not private:
+                self.remember(text, body)
+                if last and self.state.get("last"):
+                    last["history"] = self.state["history"]
             return self.answer(body, listen=True)
-        if kind in ("post", "guest"):
-            if revision and last["kind"] == kind:
-                return await self.draft(kind, text, previous=last["body"], keys=last["keys"],
-                                        group=last["group"])
-            return await self.draft(kind, text)
+        if kind == "guest":
+            return await self.draft("guest", text)
+        if not private and last and ((kind == "post" and last["kind"] == "post")
+                                    or (kind == "revise_guest" and last["kind"] == "guest")):
+            return await self.revise(last, text)
+        self.clear_topic()
+        if kind in ("post", "new_post") and not private:
+            return await self.draft("post", text)
         if kind == "reminder":
             return await self.reminder(result, text)
         if kind == "change":
@@ -297,8 +345,8 @@ class Conversation:
 
     async def click(self, data):
         action, _, key = data.partition(":")
-        if action in ("list", "idea", "archive", "fromidea"):
-            self.state.pop("mode", None)
+        if action in ("list", "idea", "archive", "fromidea", "pause", "resume"):
+            self.clear_topic()
         if action in ("photo", "guest", "change", "reminder"):
             return await self.prompt(action)
         if action == "archive":
@@ -340,14 +388,14 @@ class Conversation:
             if action == "plain":
                 return self.send(draft["body"])
             if action in ("short", "again"):
-                hint = ("Scurtează textul păstrând sensul, până la 235 de caractere." if action == "short"
-                        else "Schimbă perspectiva și începutul, păstrează faptele.")
-                return await self.draft(draft["kind"], previous=draft["body"], group=draft["group"],
-                                        keys=draft["keys"], hint=hint)
+                hint = "Mai scurt, te rog." if action == "short" else "Scrie o altă variantă."
+                return await self.revise(draft, hint=hint)
             if action == "posted" and draft["kind"] == "post":
                 self.posted = draft["keys"]
                 self.state["drafts"] = {k: v for k, v in self.state["drafts"].items()
                                         if v["group"] != draft["group"]}
+                if self.state.get("last") not in self.state["drafts"]:
+                    self.clear_topic()
                 self.state["posts"] = self.state.get("posts", 0) + 1
                 return self.answer("Am notat că ai postat. 🌿")
         self.answer(ui.EXPIRED)

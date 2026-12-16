@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from .photos import safe
+
 
 def encode(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
@@ -146,6 +148,17 @@ class Store:
         if not row or sha256(row[0]).hexdigest() != key:
             raise ValueError("Photo missing or damaged")
         return row[0]
+
+    def photo_context(self, scope, keys):
+        """Recover only this draft's eligible descriptions, cover first, without loading pixels."""
+        visual = []
+        for key in keys:
+            row = self.db.execute("SELECT meta FROM photos WHERE scope=? AND id=?", (scope, key)).fetchone()
+            if row:
+                meta = json.loads(row[0])
+                if safe(meta):
+                    visual.append(meta)
+        return visual
 
     def choose(self, scope, season, now, previous=None):
         # Prefer fresh seasonal photos, then any previously saved picture. Never

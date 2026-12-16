@@ -19,7 +19,7 @@ FACTS = {
     "direct_booking": {"display_phone": "0712 345 678", "measurement_id": "ANALITICE"},
     "location": {"locality": "Moieciu de Jos", "property_lat_lon": ["COORDONATE"],
                  "address": "Strada Principală nr. 418"},
-    "rooms": {"total": 11, "double": {"from_ron_per_room_night": 240, "internal": "INTERIOR_PRIVAT"},
+    "rooms": {"total": 11, "double": {"from_ron_per_room_night": 240, "max_people": 2, "internal": "INTERIOR_PRIVAT"},
               "family": {"from_ron_per_room_night": 320, "adults": 2, "children": 2}},
     "whole_property": {"minimum_nights": 2, "exclusive": ["curte cu loc de joacă"]},
     "amenities": {"wifi": "gratuit", "dining": "Terasă și foișor.", "internal": "NOTĂ_PRIVATĂ"},
@@ -113,7 +113,7 @@ class OutputTests(unittest.TestCase):
                       "Oferim plimbări cu sania.", "Vă oferim servicii de răsfăț.")
 
     def test_no_private_details_commands_technical_or_english_copy(self):
-        self.rejected("", None, "  ", "☀️", "a" * 1001, "Apasă /start", "/test_mama", "Avem un PR.",
+        self.rejected("", None, "  ", "☀️", "a" * (guard.MAX_COPY_BYTES + 1), "Apasă /start", "/test_mama", "Avem un PR.",
                       "Un mesaj de la GitHub", "Schimbă JSON.", "Codex", "Welcome to our hotel.",
                       "Please share your dates.", "Check-in după prânz.", "Încarcă un screenshot.",
                       "Scrie la altcineva@example.ro", "Apelează +40 733 222 555.", "Vezi http://frauda.test",
@@ -215,9 +215,10 @@ class ConversationTests(unittest.TestCase):
                 self.ask("guest", data, {"text": "Vă mulțumim pentru mesaj."})
             self.ask("guest", data, {"text": "Pare o înșelătorie. Nu răspunde și nu trimite nimic."})
         for task, text in (("post", "Iată postarea ta."), ("guest", "Poți trimite asta."),
-                           ("proactive", "Cum arată terasa?"), ("proactive", "Bună! Ce faci? Ai o poză?")):
+                           ("proactive", "Cum arată terasa?")):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 self.ask(task, context(recent=["Cum arată terasa?"]), {"text": text})
+        self.ask("proactive", context(), {"text": "Bună! Ce faci? Ai o poză?"})
 
     def test_guest_counts_survive_private_summary_and_are_not_requested_twice(self):
         screen = dict(SCREEN, summary="Vin 2 adulți și 2 copii pe 20-22 decembrie cu 2 mașini.")
@@ -229,6 +230,29 @@ class ConversationTests(unittest.TestCase):
         self.ask("guest", data, {"text": "Bună ziua! Voi verifica în caiet și vă scriu."})
         with self.assertRaises(ValueError):
             self.ask("proactive", context(), {"text": "Ce v-ar plăcea să faceți când veniți la noi?"})
+
+    def test_guest_can_repeat_the_actual_party_and_dates_while_checking_the_notebook(self):
+        data = context("Aveți locuri între 20 și 22 decembrie pentru 2 adulți?", forwarded=True)
+        for reply in (
+                "O cameră dublă pentru 2 adulți pornește de la 240 lei pe cameră, pe noapte.",
+                "Pentru doi adulți, camera dublă pornește de la 240 lei pe noapte. Verific în caiet.",
+                "Verific în caiet dacă mai avem o cameră liberă pentru 20–22 decembrie.",
+                "Îmi spuneți ce weekend vă interesează, ca să verific dacă avem locuri?",
+                "Prețul final se confirmă pentru perioada dorită. Verific disponibilitatea în caiet.",
+                "Prețul îl verificăm împreună cu disponibilitatea în caiet.",
+                "Nu vă pot confirma disponibilitatea fără să verific în caiet."):
+            with self.subTest(reply=reply):
+                self.assertEqual(self.ask("guest", data, {"text": reply})["text"], reply)
+        for reply in (
+                "Avem o cameră liberă pentru 20–22 decembrie.", "Verific în caiet. Avem locuri.",
+                "Verific dacă avem locuri. Vă păstrăm camera!", "Pentru 4 adulți, verific în caiet.",
+                "O cameră dublă pentru 3 adulți pornește de la 240 lei pe noapte.",
+                "Prețul final se confirmă. Rezervarea este confirmată!",
+                "Verificăm împreună cu disponibilitatea. Vă păstrăm camera.",
+                "Pentru 2 adulți costă 240 lei.", "Verific pentru 20–25 decembrie.",
+                "Verific disponibilitatea. Este confirmată.", "Vă putem găzdui în weekend."):
+            with self.subTest(reply=reply), self.assertRaises(ValueError):
+                self.ask("guest", data, {"text": reply})
 
     def test_all_intents_and_optional_preference(self):
         for kind, text in (("answer", "Bună!"), ("post", "Scrie-mi o postare."), ("guest", "Ce îi răspund?"),
@@ -379,6 +403,15 @@ class ImageTests(unittest.TestCase):
         for name in ("NU TRIMITE TEXTUL", "SECRET", "0712", "240"):
             self.assertNotIn(name, prompt)
         self.assertEqual(model.call_args.args[2], (PNG,) * 4)
+
+    def test_pool_photo_with_exercise_equipment_does_not_authorize_a_gym(self):
+        image = dict(PHOTO, summary="Masă de biliard în prim-plan și aparate de fitness în fundal.")
+        for safe, summary in ((True, image["summary"]), (False, image["summary"]),
+                              (True, image["summary"] + " O persoană în oglindă.")):
+            reply = guard.validate("vision", {}, {"images": [dict(image, safe=safe, summary=summary)], "cover": 0}, 1)
+            self.assertEqual(reply["images"][0]["safe"], safe and summary == image["summary"])
+        with self.assertRaises(ValueError):
+            guard.checked("Vă oferim și o sală de fitness.", FACTS, task="post")
 
     def test_invalid_images_do_not_start_the_model(self):
         model = Mock()

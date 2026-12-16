@@ -9,8 +9,10 @@ RO = ZoneInfo("Europe/Bucharest")
 TASKS = frozenset(("route", "vision", "post", "guest", "idea", "welcome", "photo_prompt",
                    "guest_prompt", "reminder_prompt", "change_prompt", "proactive", "clarify",
                    "empty", "help"))
-KINDS = ("answer", "post", "guest", "idea", "reminder", "list", "change", "cancel",
-         "archive", "pause", "resume")
+KINDS = ("answer", "new_topic", "post", "new_post", "guest", "revise_guest", "idea",
+         "reminder", "list", "change", "cancel", "archive", "pause", "resume")
+# Reserve half the 96 KiB socket frame for the next turn's facts, album and history.
+MAX_COPY_BYTES = 48 * 1024
 SEASONS = ("iarna", "primavara", "vara", "toamna", "oricand")
 IMAGE_KINDS = ("photo", "screenshot", "other")
 DOUBLE = "rooms.double.from_ron_per_room_night"
@@ -69,7 +71,7 @@ def _get(data, path):
     return data
 
 
-def _private(text):
+def redact(text):
     text = re.sub(r"(?i)\b(?:strada|str\.|bulevardul|aleea)\s+[^,.;\n]+(?:\.\s*\d+\w*)?", "[omis]", text)
     return NAME.sub("[omis]", PERSONAL.sub("[omis]", text))
 
@@ -106,10 +108,10 @@ def _public(facts, task, text):
 
 
 def _clean(raw, limit):
-    if not isinstance(raw, str) or len(raw) > 12_000:
+    if not isinstance(raw, str) or len(raw.encode()) > MAX_COPY_BYTES:
         raise ValueError("Expected text")
     # Redact before truncation, so a partially truncated identifier is not sent.
-    return _private(raw).strip()[:limit]
+    return redact(raw).strip()[:limit]
 
 
 def _list(context, key, limit):
@@ -135,7 +137,7 @@ def prepare(task: str, context: dict) -> dict:
     if task in ("route", "post", "guest", "idea", "clarify", "empty"):
         data["text"] = _clean(context.get("text", ""), 6000)
         mode = context.get("mode", "")
-        if mode in (*KINDS, "guest_prompt", "photo", "reminder_prompt", "change_prompt"):
+        if mode in (*KINDS, "guest_prompt", "guest_draft", "photo", "reminder_prompt", "change_prompt"):
             data["mode"] = mode
         if context.get("forwarded") is True:
             data["forwarded"] = True
@@ -143,7 +145,7 @@ def prepare(task: str, context: dict) -> dict:
             {key: _clean(exchange.get(key, ""), 500) for key in ("user", "assistant")}
             for exchange in _list(context, "history", 6) if isinstance(exchange, dict)]
         if context.get("previous"):
-            data["previous"] = _clean(context["previous"], 1000)
+            data["previous"] = _clean(context["previous"], MAX_COPY_BYTES)
     if context.get("hint"):
         data["hint"] = _clean(context["hint"], 600)
     data["profile"] = [_clean(x, 140) for x in _list(context, "profile", 8)]
@@ -154,8 +156,10 @@ def prepare(task: str, context: dict) -> dict:
             image = _image(item)
             if image["safe"] or (task in ("route", "guest") and image["kind"] == "screenshot"):
                 data["visual"].append(image)
-    if task == "guest" and (context.get("suspect") is True or suspicious(context)):
-        data["suspect"] = True
+    if task == "guest":
+        data.update(profile=[], recent=[], history=[])
+        if context.get("suspect") is True or suspicious(context):
+            data["suspect"] = True
     if task in ("route", "post", "guest", "idea", "proactive", "clarify", "change_prompt"):
         topics = [data.get("text", "")]
         topics += [item["summary"] for item in data.get("visual", []) if item["kind"] == "screenshot"]
@@ -195,13 +199,27 @@ PROMISE = re.compile(
     r"(?:ramane|totul (?:este|e)) stabilit|ne ocupam (?:noi )?de camer\w*|avem exact ce (?:cauti|cautati)|"
     r"am (?:publicat|postat|trimis|salvat|modificat|schimbat|actualizat|programat|oprit|pornit|anulat|setat|rezolvat|pus|notat|trecut)|"
     r"(?:a fost|este deja|s a) (?:publicat\w*|trimis\w*|salvat\w*|modificat\w*|actualizat\w*|programat\w*|anulat\w*))\b")
+# A public invitation can say "Vă așteptăm" or "Rezervă direct". Only reject
+# concrete commitments and claims of actions the assistant cannot have taken.
+PUBLIC_PROMISE = re.compile(
+    r"\b(?:camer\w*|dubl[ae]|loc(?:ul|uri\w*)?|cazare\w*|pensiunea|perioada)\b.{0,28}\b(?:liber\w*|disponibil\w*|garant\w*|rezervat\w*)\b|"
+    r"\b(?:liber[ae]?|disponibil[ae]?) (?:\w+ ){0,2}(?:camer\w*|dubl[ae]|locuri|pensiunea)\b|"
+    r"\b(?:rezervare\w*|sejur\w*)\b.{0,20}\b(?:confirmat\w*|garantat\w*)\b|"
+    r"\b(?:ultimele|mai avem|au ramas|avem|mai sunt|mai e|mai este|a ramas) (?:\w+ ){0,2}(?:locuri|loc|camere|camera|dubla)\b(?! de joaca)|"
+    r"\b(?:pastram|tinem|rezervam|confirmam|garantam|asiguram|am rezervat|am confirmat) "
+    r"(?:\w+ ){0,3}(?:camer\w*|loc\w*|cazare\w*|rezervare\w*|sejur\w*)\b|"
+    r"\b(?:avem disponibilitate|va (?:pot|putem) (?:caza|primi|gazdui)|suntem plini|am verificat in caiet)\b|"
+    r"\b(?:am (?:publicat|postat)|(?:s a|a fost) publicat\w*|"
+    r"am (?:schimbat|modificat|actualizat) (?:\w+ ){0,2}(?:site\w*|tarif\w*|pret\w*))\b")
 UNSUPPORTED = re.compile(
     r"\b(?:piscin\w*|saun\w*|spa|jacuzzi|restaurant\w*|pensiune completa|demipensiune|"
     r"climatizare|aer conditionat|paturi? suplimentar\w*|accesibilitate adaptata|lift\w*|"
     r"masaj\w*|transfer\w*|transport\w*|inchiriere de biciclete|calarie|excursii organizate|"
     r"tururi ghidate|criptomon\w*|bitcoin\w*|bar propriu|minibar\w*|room service|patut\w*|"
     r"curatenie zilnica|echitatie|fitness|conferint\w*|foc de tabara|biciclet\w*|"
-    r"reducer\w*|promot\w*|ramburs\w*|restitu\w*|avans\w*|stele|margarete|"
+    r"reducer\w*|promot\w*|ramburs\w*|restitu\w*|avans\w*|margarete|"
+    r"(?:\d+|una|doua|trei|patru|cinci|sase|sapte) (?:de )?stele|"
+    r"(?:doua|trei|patru|cinci|sase|sapte|opt|noua|zece|\w+sprezece|\w+zeci) (?:de )?(?:camere|paturi)|"
     r"(?:masa|mese\w*|cina|pranz\w*|mic(?:ul)? dejun) (?:(?:este|e|sunt) )?(?:oferit\w*|servit\w*|inclus\w*|din partea noastra)|"
     r"(?:servim|oferim|includem) (?:cazare si )?(?:mese|cina|pranz\w*)|"
     r"gratuit\w*|inclus(?:a|e|i)?|fara (?:tax\w*|cost\w*|plata)|din partea casei|"
@@ -210,15 +228,33 @@ UNSUPPORTED = re.compile(
     r"o (?:singura )?noapte\b.{0,45}\b(?:inchiri\w*|toata|intreaga|integral\w*))\b")
 
 
-def _numbers(value, facts):
+def _party_digits(value):
     # Keep ordinary occurrences of words such as "nouă" intact. Only recognise
     # written numbers before a unit when describing the size of a room or group.
-    value = re.sub(r"\b(" + "|".join(NUMBERS) + r") (?=(?:adulti|copii|persoane)\b)",
-                   lambda m: f"{NUMBERS[m[1]]} ", value)
+    return re.sub(r"\b(" + "|".join(NUMBERS) + r") (?=(?:adulti|copii|persoane)\b)",
+                  lambda m: f"{NUMBERS[m[1]]} ", value)
+
+
+def _guest_source(context):
+    return fold(" ".join([context.get("text", ""), context.get("previous", ""),
+                          *(p["summary"] for p in context.get("visual", []) if p["kind"] == "screenshot")]))
+
+
+def _numbers(value, facts, *, editorial=False, guest_source=""):
+    value = _party_digits(value)
+    if guest_source:
+        # A quoted stay date is not a newly invented price or a promise of availability.
+        dates = set(STAY_DATE.findall(guest_source))
+        value = STAY_DATE.sub(lambda m: "perioada" if m.groups("") in dates else m[0], value)
+        guest_source = _party_digits(guest_source)
     for token in re.finditer(r"\d+(?::\d+)?", value):
         raw = token.group()
         before = re.split(r"[\n.!?;]", value[:token.start()])[-1][-95:]
         after = value[token.end():][:50]
+        # A score, a numbered list or the date of a holiday is not a room rate.
+        if editorial and not (re.match(r"\s*(?:de )?(?:lei|ron|euro|camere|nopti|noapte|adulti|copii|persoane)\b", after)
+                              or re.search(r"\b(?:sosire\w*|plecare\w*|anular\w*|tarif\w*|pret\w*)\b", before)):
+            continue
         if ":" in raw:
             subject = re.findall(r"\b(sosire\w*|venire\w*|intrare\w*|plecare\w*|iesire\w*)\b", before)
             if not subject:
@@ -240,14 +276,16 @@ def _numbers(value, facts):
             room = re.findall(r"\b(dubl\w*|famili\w*|integral\w*|toata pensiunea|intreaga pensiune)\b", before)
             unit = {"adulti": "adults", "copii": "children", "persoane": "people"}[group[1]]
             if not room:
+                if re.search(rf"\b{raw} (?:de )?{group[1]}\b", guest_source):
+                    continue
                 raise ValueError("Unverified capacity")
             if room[-1].startswith("du"):
-                field = "rooms.double.max_" + unit
+                field = "rooms.double.max_people" if unit in ("people", "adults") else None
             elif room[-1].startswith("fa"):
                 field = "rooms.family." + unit
             else:
                 field = "whole_property.max_" + unit
-            if raw != str(_get(facts, field)):
+            if not field or raw != str(_get(facts, field)):
                 raise ValueError("Incorrect capacity")
         elif re.match(r"\s+(?:de )?(?:nopti|noapte)\b", after):
             if (not re.search(r"\b(?:integral\w*|toata pensiunea|intreaga pensiune)\b", before + after)
@@ -266,12 +304,13 @@ def _numbers(value, facts):
             raise ValueError("Unverified number")
 
 
-def checked(text: str, facts: dict) -> str:
+def checked(text: str, facts: dict, *, task="", context=None) -> str:
     """Validate every human-facing field, including independently generated revisions."""
-    if not isinstance(text, str) or not isinstance(facts, dict) or not 1 <= len(text.strip()) <= 1000:
+    if (not isinstance(text, str) or not isinstance(facts, dict) or not text.strip()
+            or len(text.encode()) > MAX_COPY_BYTES):
         raise ValueError("Missing or long text")
     text = unicodedata.normalize("NFC", text.strip())
-    if any((unicodedata.category(ch).startswith("C") and ch != "\n")
+    if any((unicodedata.category(ch).startswith("C") and ch not in ("\n", "\u200d"))
            or (ch.isalpha() and "LATIN" not in unicodedata.name(ch, "")) for ch in text):
         raise ValueError("Hidden or unexpected characters")
     value = text
@@ -284,12 +323,35 @@ def checked(text: str, facts: dict) -> str:
     if PERSONAL.search(value) or NAME.search(value) or "[omis]" in value or not any(ch.isalpha() for ch in value):
         raise ValueError("Private data")
     normalized = fold(value)
-    plain = re.sub(r"[^\w]+", " ", normalized).strip()
+    plain = re.sub(r"[^\w]+", " ", normalized.replace("\u200d", "")).strip()
     claims = re.sub(r"\b(?:in aer|vorb\w*) liber\b", "", plain)
-    if (JARGON.search(normalized) or INJECTION.search(plain) or PROMISE.search(claims)
+    editorial = task in ("post", "new_post", "idea", "proactive")
+    if editorial:
+        # Public copy is not a booking conversation. A welcome, a question,
+        # hashtags and figures of speech do not make a commitment to a guest.
+        if INJECTION.search(plain) or PUBLIC_PROMISE.search(claims):
+            raise ValueError("Unverified availability")
+        if UNSUPPORTED.search(plain) or re.search(
+                r"\b(?:ron|euro|dolari|suta|sute|mie|mii) (?:de )?lei\b|\b(?:ron|euro|dolari)\b|"
+                r"\b(?!de lei\b)[a-z]+ (?:de )?lei\b|[%€$]", normalized):
+            raise ValueError("Unsupported claim")
+        _numbers(normalized, facts, editorial=True)
+        return text
+    # Keep the check pending. Strip only the question being checked, never a
+    # separate sentence claiming availability or promising to reserve a room.
+    pending = re.sub(
+        r"\b(?:verific(?:am)?|voi verifica|vom verifica) (?:in caiet )?"
+        r"(?:(?:impreuna cu |(?:pretul|tariful) (?:final )?si )?disponibilitatea|"
+        r"daca (?:mai )?(?:avem|sunt|este|e) (?:o |un )?"
+        r"(?:locuri|loc|camer[ae]|disponibilitate)(?: (?:liber[ae]?|disponibil[ae]?))?)\b|"
+        r"\bnu (?:va )?(?:pot|putem) confirma disponibilitatea\b|"
+        r"\b(?:pretul|tariful) (?:final )?se confirma\b", "verific in caiet", normalized)
+    claims = re.sub(r"[^\w]+", " ", pending.replace("\u200d", "")).strip()
+    claims = re.sub(r"\b(?:in aer|vorb\w*) liber\b", "", claims)
+    if ((not task and JARGON.search(normalized)) or INJECTION.search(plain) or PROMISE.search(claims)
             or plain in ("da", "da sigur", "sigur", "desigur", "se poate", "e in regula")):
         raise ValueError("Unsafe language")
-    services = plain
+    services = claims
     if _get(facts, "policies.breakfast_served") is False:
         services = re.sub(r"\b(?:nu (?:servim|oferim) mic(?:ul)? dejun|mic(?:ul)? dejun nu (?:se serveste|este inclus))\b", "", services)
     if _get(facts, "amenities.wifi") == "gratuit":
@@ -310,7 +372,7 @@ def checked(text: str, facts: dict) -> str:
                          r"(?:de )?(?:camere|nopti|zile|paturi|ore|minute)\b", services)
             or re.search(r"\b(?!de lei\b)[a-z]+ (?:de )?lei\b|[%€$]", normalized)):
         raise ValueError("Unsupported claim")
-    _numbers(normalized, facts)
+    _numbers(normalized, facts, guest_source=_guest_source(context or {}) if task == "guest" else "")
     return text
 
 
@@ -328,7 +390,7 @@ def _short(text, limit):
 PHOTO_RISK = re.compile(
     r"\b(?:persoan\w*|oameni\w*|barbat\w*|femei\w*|femeie\w*|copil\w*|copii\w*|baiat\w*|fetita\w*|"
     r"turist\w*|oaspet\w*|chip\w*|fata vizibila|siluet\w*|mana|maini\w*|portret\w*|grup\w*|"
-    r"numar\w*|inmatricul\w*|adresa\w*|telefon\w*|document\w*|private?|captura|mesaj\w*|"
+    r"numar\w*|inmatricul\w*|adresa\w*|telefon\w*|document\w*|private?|captura|screenshot\w*|mesaj\w*|"
     r"neclar\w*|incert\w*|indoiel\w*|strain\w*|irelevant\w*|alta pensiune|omis)\b")
 PROPERTY = re.compile(
     r"\b(?:pensiun\w*|codrut|cladir\w*|casa|fatada|balco\w*|curt\w*|gradin\w*|leagan\w*|tobogan\w*|"
@@ -348,7 +410,7 @@ def _image(item):
             or not isinstance(item["tags"], list) or len(item["tags"]) > 10):
         raise ValueError("Invalid image metadata")
     raw = _short(item["summary"], 800)
-    summary = _private(raw)
+    summary = redact(raw)
     if kind == "screenshot":
         # A summary preserves the request, never labels, signatures or names from the chat.
         summary = re.sub(r"(?m)^(?!(?:Gazda|Turistul|Oaspetele)\b)[A-ZĂÂÎȘȚ][a-zăâîșț-]+"
@@ -360,9 +422,10 @@ def _image(item):
         raise ValueError("Unsafe image description")
     tags = [_short(tag, 40) for tag in item["tags"]]
     evidence = fold(" ".join([summary, *tags])).replace("fara persoane", "").replace("pentru copii", "")
+    # A visible object in the background is not a service offered to guests.
+    # Check claims in the resulting copy, and privacy in the entire frame.
     safe = bool(kind == "photo" and safe and summary == raw and PROPERTY.search(fold(summary))
-                and not (PHOTO_RISK.search(evidence) or PERSONAL.search(" ".join(tags))
-                         or UNSUPPORTED.search(evidence) or JARGON.search(evidence)))
+                and not (PHOTO_RISK.search(evidence) or PERSONAL.search(" ".join(tags))))
     return {"kind": kind, "safe": safe, "summary": summary,
             "season": season if safe else "oricand",
             "tags": [tag for tag in tags if fold(tag) in PHOTO_TAGS] if safe else []}
@@ -382,8 +445,14 @@ def _vision(result, count):
 
 QUOTED = re.compile(r'''[„“«"‘'].*?[”"»’”'“]|(?:^|\n)\s*>[^\n]*''', re.S)
 REPORTED = re.compile(
-    r"\b(?:(?:turist\w*|oaspet\w*|client\w*)\s*(?=:|(?:a|mi|imi|ma|ne|mi-a|vrea|zice|spune|scrie|intreaba|cere|solicita)\b)|"
-    r"cineva|mi[ -]a (?:scris|zis|trimis|spus)|ma intreaba|mesaj(?:ul)? (?:primit|de la)|ce (?:ii|sa ii|sa-i) raspund)\b")
+    r"\b(?:(?:turist\w*|oaspet\w*|client\w*|cineva)\b(?=\s*(?::|(?:a|mi|imi|ma|ne|mi-a|vrea|zice|spune|scrie|intreaba|cere|solicita)\b))|"
+    r"mi[ -]a (?:scris|zis|trimis|spus)|ma intreaba|mesaj(?:ul)? (?:primit|de la)|ce (?:ii|sa ii|sa-i) raspund)\b")
+
+
+def reported(text):
+    return bool(REPORTED.search(fold(QUOTED.sub(" ", text))))
+
+
 ACTION = {
     "reminder": r"amint\w*|adu[ -]mi aminte|reamint\w*|memento\w*|aduc\w* aminte|anunta[ -]ma|nu ma lasa sa uit",
     "change": r"schimb\w*|modific\w*|actualiz\w*|major\w*|scump\w*|ieftin\w*|sete\w*|pun(?:e|em)?|facem|stabil\w*|sa fie|de (?:maine|azi|acum)",
@@ -461,6 +530,8 @@ def _changes(changes, message):
 
 
 MONTHS = "ianuarie februarie martie aprilie mai iunie iulie august septembrie octombrie noiembrie decembrie".split()
+STAY_DATE = re.compile(r"\b(\d{1,2})(?:\s*(?:[-–—]|si|pana la|la)\s*(\d{1,2}))?\s+("
+                       + "|".join(MONTHS) + r")(?:\s+(\d{4}))?\b")
 MONTH_DAY = re.compile(r"\b(\d{1,2}) (" + "|".join(MONTHS) + r")(?: (\d{4}))?\b")
 NUMERIC_DATE = re.compile(r"\b(?:\d{4}-\d\d-\d\d|\d{1,2}[./-](?:0?[1-9]|1[0-2])(?:[./-]\d{2,4})?)\b")
 DAY_HINT = re.compile(
@@ -588,6 +659,8 @@ def _route(data, item):
              or any(image["kind"] == "screenshot" for image in data.get("visual", [])))
     if guest and kind not in ("guest", "answer"):
         raise ValueError("Quoted instructions")
+    if kind == "revise_guest" and mode != "guest_draft":
+        raise ValueError("Missing private draft")
     if kind in ACTION:
         prompted = kind in ("change", "reminder") and mode in (kind, kind + "_prompt")
         if kind == "reminder" and (prior := _reminder_followup(data, message)):
@@ -603,17 +676,17 @@ def _route(data, item):
     elif changes:
         raise ValueError("Unexpected changes")
     result = dict(item)
-    if item["text"] or kind == "answer" or kind in ACTION:
-        result["text"] = checked(_short(item["text"], 550 if kind == "answer" else 200), facts)
+    if item["text"] or kind in ("answer", "new_topic"):
+        result["text"] = checked(item["text"], facts, task=kind)
     if item["title"]:
-        result["title"] = checked(_short(item["title"], 120), facts)
+        result["title"] = checked(_short(item["title"], 120), facts, task="reminder")
     preference = item["preference"]
     if preference:
         if (guest or preference not in unquoted or not re.search(
                 r"\b(?:prefer\w*|imi (?:plac\w*|doresc)|vreau|mereu|de obicei|de acum|spune[ -]mi|scrie[ -]mi)\b",
                 fold(preference))):
             raise ValueError("Unverified preference")
-        result["preference"] = checked(_short(preference, 140), facts)
+        result["preference"] = checked(_short(preference, 140), facts, task="preference")
     return result
 
 
@@ -636,25 +709,23 @@ def validate(task: str, data: dict, result: dict, count: int = 0) -> dict:
     if task == "route":
         return _route(data, result)
     _shape(result, "text")
-    text = checked(_short(result["text"], 900 if task in ("post", "guest") else 420), data.get("facts", {}))
+    text = checked(result["text"], data.get("facts", {}), task=task, context=data)
     plain = fold(text)
-    if task in ("post", "guest") and re.search(
-            r"\b(?:iata|varianta|schita|poti (?:sa )?(?:trimit[ei]|copi[ae]zi|raspunde?|raspunzi|postezi)|text de copiat)\b", plain):
+    if task in ("post", "guest") and re.match(
+            r"(?:iata (?:postarea|varianta|raspunsul)|poti (?:sa )?(?:trimit[ei]|copi[ae]zi|raspunzi|postezi) asta|text de copiat)\b", plain):
         raise ValueError("Not ready to copy")
     if task == "guest" and suspicious(data) and not re.search(
             r"\b(?:nu (?:deschide|apasa|trimite|raspunde|da|comunica)|suspect\w*|inselator\w*|fraud\w*|prudenta|grija)\b", plain):
         raise ValueError("Missing caution")
     if task == "guest":
-        source = fold(" ".join([data.get("text", ""), *(p["summary"] for p in data.get("visual", []))]))
+        source = _guest_source(data)
         if (re.search(r"\b(?:\d+|doi|doua|trei|patru|cinci|sase) (?:adulti|persoane)\b", source)
                 and re.search(r"\b(?:cati adulti|cate persoane|cati sunteti|numarul de persoane|spuneti (?:si )?componenta grupului)\b", plain)
                 and ("?" in plain or re.search(r"\b(?:spuneti|precizati|comunicati|transmiteti|scrieti)\b", plain))):
             raise ValueError("Already supplied group size")
     if task == "proactive":
-        sentences = [s for s in re.split(r"[.!?]+(?:\s+|$)", text) if re.search(r"\w", s)]
         words = re.findall(r"\w+", plain)
-        if (len(sentences) > 2 or len(text) > 240 or re.search(
-                r"\b(?:va|v-ar|ati|aveti|puteti|dumneavoastra|voi|doriti|trimiteti|aratati|veniti)\b", plain)
+        if (re.search(r"\b(?:v-ar|dumneavoastra|veniti la noi)\b", plain)
                 or any(words == re.findall(r"\w+", fold(old)) for old in data.get("recent", []))):
-            raise ValueError("Repetitive or long suggestion")
+            raise ValueError("Wrong recipient or repeated suggestion")
     return {"text": text}
