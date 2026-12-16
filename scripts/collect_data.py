@@ -26,8 +26,9 @@ import serp_trends
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 DAY = timedelta(days=1)
-TERMS = ["cazare bran", "cazare moieciu", "cazare la munte", "pensiune cu ciubar",
-         "weekend la munte", "inchiriere integrala pensiune", "cazare la munte cu copii"]
+TERMS = ["cazare bran", "cazare moieciu"]
+# Two timelines and two related-query batches take four Monday/Thursday slots.
+TRENDS_ROTATION_DAYS = 14
 
 
 class Session(requests.Session):
@@ -172,8 +173,9 @@ def related(client, term, end):
     return result
 
 
-REFRESH_DAYS = {"daily": 3, "weekly": 7, "related_90d": 7}
-MAX_AGE = {"daily": 7, "weekly": 16, "related_90d": 8}
+# The last complete point can predate collection, especially for weekly data.
+MAX_AGE = {grain: TRENDS_ROTATION_DAYS + margin
+           for grain, margin in (("daily", 7), ("weekly", 16), ("related_90d", 8))}
 
 
 def load_cache(path):
@@ -192,45 +194,36 @@ def save_cache(path, cache):
     tmp.replace(path)
 
 
-def pending_batches(today, terms, cache, single=False):
-    # With one batch a day, strict daily-first ordering would starve the other series.
-    jobs = list(due_batches(today, terms, cache))
-    if single:
-        preferred = ("daily", "weekly", "daily", "related_90d", "daily", "weekly", "daily")[today.weekday()]
-        def priority(job):
-            grain, group = job
-            oldest = min(cache["terms"].get(t, {}).get(grain, {}).get("collected", "") for t in group)
-            return grain != preferred, oldest
-        jobs.sort(key=priority)
-    yield from jobs
+def batch_key(grain, group):
+    return f"{grain}:{group[0]}" if grain == "related_90d" else grain
 
 
 def due_batches(today, terms, cache):
     # Keep whole series on their original scale. Never splice points from separate requests.
-    for grain, interval in REFRESH_DAYS.items():
-        size = 1 if grain == "related_90d" else 5
-        for i in range(0, len(terms), size):
-            group = terms[i:i + size]
-            if [grain, group] in cache.get("failed_batches", []):
-                continue
+    cutoff = str(today - TRENDS_ROTATION_DAYS * DAY)
+    for grain in MAX_AGE:
+        groups = ([term] for term in terms) if grain == "related_90d" else [terms]
+        for group in groups:
             parts = [cache["terms"].get(t, {}).get(grain, {}) for t in group]
-            if any(not (str(today - interval * DAY) < p.get("collected", "") <= str(today))
-                   for p in parts):
+            if any(not (cutoff < p.get("collected", "") <= str(today)) for p in parts):
                 yield grain, group
 
 
 def pause_until(error, failures):
     now = datetime.now(timezone.utc)
-    resume = now + timedelta(hours=6 * 2 ** min(failures - 1, 2))
+    resume = now + timedelta(days=4 * 2 ** min(failures - 1, 2))
     if isinstance(error, requests.HTTPError) and error.response is not None:
         value = error.response.headers.get("Retry-After")
         if isinstance(value, str) and value:
             try:
+                value = value.strip()
                 hint = now + timedelta(seconds=int(value)) if value.isdigit() else parsedate_to_datetime(value)
+                if hint.tzinfo is None:
+                    hint = hint.replace(tzinfo=timezone.utc)
                 resume = max(resume, hint)
             except (TypeError, ValueError, OverflowError):
                 pass
-    return resume.isoformat()
+    return resume.astimezone(timezone.utc).isoformat()
 
 
 def trends_window(today, grain):
@@ -251,102 +244,104 @@ def fetch_batch(client, today, grain, group):
     return {term: series(points, "trendspy", grain) for term, points in data.items()}
 
 
-def backup_batches(today, terms, cache, path, live, errors, remaining):
-    key = os.getenv("SERPAPI_KEY", "").strip()
-    if not key or remaining <= 0:
-        return
-    # A rolling local cap counts failed attempts too. Only public queries go to SerpApi.
-    calls = [day for day in cache.get("backup_calls", []) if day > str(today - 31 * DAY)]
-    jobs = list(pending_batches(today, terms, cache, remaining == 1))
-    if not jobs or len(calls) >= 150:
-        return
+def fetch_backup(today, grain, group, key, calls, cache, path):
     with requests.Session() as session:
-        try:
-            budget = min(remaining, 150 - len(calls), serp_trends.available(session, key))
-        except Exception as error:
-            errors.append({"source": "serpapi", "reason": reason(error)})
-            return
-        if not budget:
-            errors.append({"source": "serpapi", "reason": "no_free_credits"})
-            return
-        for i, (grain, group) in enumerate(jobs[:budget]):
-            if i:
-                time.sleep(2)
-            calls.append(str(today))
-            cache["backup_calls"] = calls
-            save_cache(path, cache)
-            start, end = trends_window(today, grain)
-            try:
-                batch = serp_trends.fetch(session, key, group, grain, start, end)
-                if grain != "related_90d":
-                    batch = {t: series(points, "serpapi", grain) for t, points in batch.items()}
-            except Exception as error:
-                code = reason(error)
-                errors.append({"source": "serpapi", "part": grain, "reason": code})
-                if code in ("http_429", "http_401", "http_403"):
-                    break
-                cache["failed_batches"].append([grain, group])
-            else:
-                for term, part in batch.items():
-                    cache["terms"].setdefault(term, {})[grain] = dict(part, collected=str(today))
-                    live.add((term, grain))
-            save_cache(path, cache)
+        if not serp_trends.available(session, key):
+            return None
+        # Count failed searches toward the local cap too.
+        cache["backup_calls"] = [*calls, str(today)]
+        save_cache(path, cache)
+        start, end = trends_window(today, grain)
+        batch = serp_trends.fetch(session, key, group, grain, start, end)
+        if grain != "related_90d":
+            batch = {t: series(points, "serpapi", grain) for t, points in batch.items()}
+        return batch
 
 
-def trends(today, terms, limit=None):
+def fetch_google(today, grain, group):
+    # trendspy counts total attempts here. Its adapter also makes a single attempt.
+    client = Trends(language="en", tzs=0, request_delay=12, max_retries=1)
+    client.session.close()
+    with TrendsSession() as session:
+        client.session = session
+        return fetch_batch(client, today, grain, group)
+
+
+def cooling_down(state):
+    return state.get("resume_utc", "") > datetime.now(timezone.utc).isoformat()
+
+
+def warm_batch(today, job, cache, path, errors, google_paused):
+    grain, group = job
+    state = cache
+    source = "trendspy"
+    if google_paused:
+        key = os.getenv("SERPAPI_KEY", "").strip()
+        calls = [day for day in cache.get("backup_calls", []) if day > str(today - 31 * DAY)]
+        if not key or len(calls) >= 150:
+            return set()
+        state = cache.setdefault("serpapi_cooldown", {})
+        source = "serpapi"
+        if cooling_down(state):
+            errors.append({"source": source, "reason": "cooldown", "previous": state.get("reason")})
+            return set()
+
+    # Reserve the slot before contacting the provider, even if the request fails.
+    cache["attempt_date"] = str(today)
+    cache.setdefault("batch_attempts", {})[batch_key(grain, group)] = str(today)
+    save_cache(path, cache)
+    try:
+        if google_paused:
+            batch = fetch_backup(today, grain, group, key, calls, cache, path)
+        else:
+            batch = fetch_google(today, grain, group)
+    except Exception as error:
+        code = reason(error)
+        errors.append({"source": source, "part": grain, "terms": group, "reason": code})
+        if code in ("http_429", "http_401", "http_403", "quota"):
+            failures = state.get("failures", 0) + 1
+            state.update(failures=failures, reason=code, resume_utc=pause_until(error, failures))
+            save_cache(path, cache)
+        return set()
+
+    if batch is None:
+        errors.append({"source": source, "reason": "no_free_credits"})
+        return set()
+    for term, part in batch.items():
+        cache["terms"].setdefault(term, {})[grain] = dict(part, collected=str(today))
+    for field in ("failures", "reason", "resume_utc"):
+        state.pop(field, None)
+    save_cache(path, cache)
+    return {(term, grain) for term in batch}
+
+
+def trends(today, terms, limit=0):
     path = DATA / "trends_cache.json"
     cache = load_cache(path)
-    if cache.get("attempt_date") != str(today):
-        cache.update(attempt_date=str(today), failed_batches=[])
-    cache["terms"] = {t: cache["terms"][t] for t in terms if t in cache["terms"]}
+    terms = [term for term in TERMS if term in terms]
     errors, live = [], set()
-    completed = 0
-    blocked = cache.get("resume_utc", "") > datetime.now(timezone.utc).isoformat()
+    blocked = cooling_down(cache)
     if blocked:
         errors.append({"reason": "cooldown", "previous": cache.get("reason")})
-    elif limit != 0:
-        client = Trends(language="en", tzs=0, request_delay=12, max_retries=1)
-        client.session.close()
-        with TrendsSession() as session:
-            client.session = session
-            for index, (grain, group) in enumerate(pending_batches(today, terms, cache, limit == 1)):
-                if limit is not None and index >= limit:
-                    break
-                try:
-                    batch = fetch_batch(client, today, grain, group)
-                except Exception as error:
-                    code = reason(error)
-                    errors.append({"part": grain, "terms": group, "reason": code})
-                    if code in ("http_429", "http_403", "quota") or len(errors) >= 3:
-                        failures = cache.get("failures", 0) + 1
-                        cache.update(failures=failures, reason=code, resume_utc=pause_until(error, failures))
-                        save_cache(path, cache)
-                        blocked = True
-                        break
-                    # Let other batches go first if this one has no data or a malformed response.
-                    cache["failed_batches"].append([grain, group])
-                    save_cache(path, cache)
-                    continue
-                for term, part in batch.items():
-                    cache["terms"].setdefault(term, {})[grain] = dict(part, collected=str(today))
-                    live.add((term, grain))
-                completed += 1
-                for key in ("failures", "reason", "resume_utc"):
-                    cache.pop(key, None)
-                save_cache(path, cache)
-
-    if blocked:
-        backup_batches(today, terms, cache, path, live, errors, (limit if limit is not None else 24) - completed)
+    if limit is not None and limit > 0 and cache.get("attempt_date", "") < str(today):
+        attempts = cache.get("batch_attempts", {})
+        job = min(due_batches(today, terms, cache), default=None,
+                  key=lambda batch: attempts.get(batch_key(*batch), ""))
+        if job:
+            live = warm_batch(today, job, cache, path, errors, blocked)
+            blocked = cooling_down(cache)
 
     results = {t: {} for t in terms}
-    for term, parts in cache["terms"].items():
+    stale_before = {grain: str(today - age * DAY) for grain, age in MAX_AGE.items()}
+    for term in terms:
+        parts = cache["terms"].get(term, {})
         for grain, part in parts.items():
-            if grain in MAX_AGE and str(today - 30 * DAY) <= part["collected"] <= str(today):
+            if grain in stale_before and str(today - 60 * DAY) <= part["collected"] <= str(today):
                 origin = "live" if (term, grain) in live else "cache"
                 results[term][grain] = dict(part, origin=origin)
     # Manually exported variants supplement missing charts only during an outage.
     incomplete = {g for g in ("daily", "weekly") if any(
-        results[t].get(g, {}).get("end", "") < str(today - MAX_AGE[g] * DAY) for t in terms)}
+        results[t].get(g, {}).get("end", "") < stale_before[g] for t in terms)}
     for path in sorted(DATA.glob("trends_manual*.csv")):
         try:
             grain, values = manual_csv(path, today)
@@ -361,7 +356,7 @@ def trends(today, terms, limit=None):
     counts = {"live": 0, "cache": 0, "csv": 0}
     for parts in results.values():
         for grain, part in parts.items():
-            part["stale"] = part["end"] < str(today - MAX_AGE[grain] * DAY)
+            part["stale"] = part["end"] < stale_before[grain]
             if part["stale"]:
                 part.pop("changes", None)
             counts[part["origin"]] += 1
@@ -507,14 +502,14 @@ def saved_feed():
         return {"status": "unavailable", "items": []}
 
 
-def collect(today, *, trends_limit=None):
+def collect(today, *, trends_limit=0):
+    # Keep the existing keyword for callers. Analysis always reads local Trends data.
     calendar = seasonal(today)
-    terms = TERMS + [item["term"] for item in calendar]
     snapshot = {"date": str(today), "seasonal_prompts": calendar}
     with Session() as session:
         for name, fetch in {
-            "trends": lambda: trends(today, terms, limit=trends_limit),
-            "trending_now_ro": lambda: saved_feed() if trends_limit == 0 else trending_now(today),
+            "trends": lambda: trends(today, TERMS, limit=0),
+            "trending_now_ro": saved_feed,
             "news": lambda: news(session),
             "gsc": lambda: google_report(gsc, "GSC_SITE_URL", "webmasters", today),
             "ga4": lambda: google_report(ga4, "GA4_PROPERTY_ID", "analytics", today),

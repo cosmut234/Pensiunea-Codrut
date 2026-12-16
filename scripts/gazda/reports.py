@@ -8,6 +8,8 @@ from pathlib import Path
 
 from . import seo, ui
 
+MAX_REPORT_BYTES = 64_000
+
 
 @dataclass(frozen=True)
 class Report:
@@ -68,7 +70,7 @@ def latest(folder: Path):
     if not paths:
         return None
     path = max(paths)
-    if path.stat().st_size > 64_000:
+    if path.stat().st_size > MAX_REPORT_BYTES:
         raise ValueError("Report too long")
     day, raw = path.stem[7:], path.read_bytes()
     if not raw.strip():
@@ -94,10 +96,15 @@ def latest(folder: Path):
 def analysis(folder: Path):
     path = folder / "analysis.json"
     try:
-        if path.is_symlink() or path.stat().st_size > 64000:
+        # The JSON includes the report and a duplicate excerpt, with escaping.
+        if path.is_symlink() or path.stat().st_size > 4 * MAX_REPORT_BYTES + 4096:
             return {}
         result = json.loads(path.read_bytes())
-        return result if isinstance(result, dict) and result.get("id") else {}
+        if (isinstance(result, dict) and result.get("id")
+                and isinstance(result.get("report", ""), str)
+                and len(result.get("report", "").encode()) <= MAX_REPORT_BYTES):
+            return result
+        return {}
     except (ValueError, OSError):
         return {}
 

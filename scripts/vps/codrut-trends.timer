@@ -1,8 +1,8 @@
 [Unit]
-Description=Daily Google Trends collection in Romania
+Description=Google Trends collection in Romania on Mondays and Thursdays
 
 [Timer]
-OnCalendar=*-*-* 07:30:00 Europe/Bucharest
+OnCalendar=Mon,Thu *-*-* 07:30:00 Europe/Bucharest
 Persistent=true
 AccuracySec=1min
 Unit=codrut-trends.service

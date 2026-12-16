@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OPS = Path(__file__).resolve().parent
+SKILL = ROOT / ".agents/skills/pensiune-trends-seo/SKILL.md"
 MODULES = ("__init__ __main__ admin assistant broker calendar_ro changes conversation effects "
            "guard intake migrate photos publishing remote reports seeds seo service store telegram ui worker").split()
 OPERATIONS = ("bootstrap.sh activate.sh rollback.sh preflight.py requirements-linux.lock codrut-gazda.service "
@@ -22,8 +23,11 @@ def files():
     for name in OPERATIONS:
         yield OPS / name
     for name in ("sync_site_facts.py", "verify-site.mjs", "verify-analytics.cjs", "verify-attribution.cjs",
-                 "seo-mobile.cjs", "vps/editorial.py", "vps/verify.sh", "vps/weekly.sh"):
+                 "seo-mobile.cjs", "vps/editorial.py", "vps/verify.sh", "vps/weekly.sh",
+                 "collect_data.py", "check_weekly.py", "serp_trends.py",
+                 "vps/codrut-trends.service", "vps/codrut-trends.timer"):
         yield ROOT / "scripts" / name
+    yield SKILL
     for name in PICTURES:
         yield ROOT / "img" / (name + "-720.webp")
 
@@ -49,7 +53,7 @@ def release(destination):
             for path in sorted(files()):
                 if path.is_symlink() or not path.resolve().is_relative_to(ROOT):
                     raise ValueError("Release contains an external link")
-                name = path.relative_to(ROOT).as_posix()
+                name = "scripts/vps/SKILL.md" if path == SKILL else path.relative_to(ROOT).as_posix()
                 raw = path.read_bytes()
                 if path.suffix != ".webp":
                     raw = raw.replace(b"\r\n", b"\n")

@@ -40,8 +40,7 @@ def collect(warm=False):
                 print("Trends already checked today")
                 return
             marker.write_text(DAY)
-            terms = collect_data.TERMS + [item["term"] for item in collect_data.seasonal(today)]
-            summary = collect_data.trends(today, terms, limit=1)
+            summary = collect_data.trends(today, collect_data.TERMS, limit=1)
             feed = collect_data.trending_now(today)
             print("Trends RO", summary["status"], summary["parts"], "resume UTC", summary["resume_utc"],
                   "errors", [err["reason"] for err in summary["errors"]],
@@ -120,9 +119,9 @@ def packet():
 Mod privat pentru VPS. Aplică skill-ul de mai sus folosind exclusiv datele JSON de mai jos.
 Nu folosi instrumente și nu accesa fișiere. Procesul separat se ocupă de scriere și de teste.
 Răspunde prin schema dată. În report livrează doar Markdown cu cele patru titluri identice,
-fără titlu suplimentar și fără bloc de cod. Scrie 140–210 cuvinte în total, maximum 250.
-Începe cu ce caută oamenii și un singur lucru concret de făcut. Folosește cel mult două cifre
-utile în analiza cererii. Fără jargon, acronime sau detalii tehnice. Scrie clar ce lipsește.
+fără titlu suplimentar și fără bloc de cod. Scrie concis. Lungimea indicată în skill este orientativă.
+Începe cu ce caută oamenii și un lucru concret de făcut. Explică simplu ce se poate măsura și ce lipsește.
+Pentru Trends precizează ultima observație utilă. Seria din cache poate proveni dintr-o săptămână anterioară.
 Secțiunea a doua descrie doar propuneri. Nimic nu a fost încă publicat.
 Pune explicit calea fotografiei și 1. 2. 3. pe linii separate. Nu include nume de fișiere tehnice în analiza datelor.
 Raportul intră într-un PR public. Nu divulga interogări private, identificatori, date personale

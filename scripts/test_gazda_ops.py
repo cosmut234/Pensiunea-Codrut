@@ -33,6 +33,16 @@ class PrivateRelease(unittest.TestCase):
                 self.assertIn("scripts/vps/weekly.sh", entries)
                 self.assertIn("scripts/seo-mobile.cjs", entries)
                 self.assertIn("scripts/gazda/seo.py", entries)
+                self.assertTrue({"scripts/check_weekly.py", "scripts/collect_data.py", "scripts/serp_trends.py",
+                                 "scripts/vps/codrut-trends.service", "scripts/vps/codrut-trends.timer",
+                                 "scripts/vps/SKILL.md"} <= entries.keys())
+                skill = archive.extractfile("scripts/vps/SKILL.md").read().decode()
+                self.assertEqual(skill, build.SKILL.read_text(encoding="utf-8"))
+                self.assertNotIn("250", skill)
+                self.assertNotIn(b"250", archive.extractfile("scripts/vps/editorial.py").read())
+                timer = archive.extractfile("scripts/vps/codrut-trends.timer").read()
+                self.assertIn(b"OnCalendar=Mon,Thu *-*-* 07:30:00 Europe/Bucharest", timer)
+                self.assertEqual(timer.count(b"OnCalendar="), 1)
                 for name, checksum in entries.items():
                     self.assertTrue(name.startswith(("scripts/", "img/")))
                     self.assertNotRegex(name, r"(^|/)\.\.|\.(json|env|token|sqlite)$|^scripts/test_")
@@ -63,6 +73,30 @@ class WeeklyDelivery(unittest.TestCase):
         self.job = job
         self.journal = job.DATA / "submission.json"
         self.journal.write_text(json.dumps(dict(sha="a"*40, base="b"*40, branch=job.BRANCH, text="Raport original.")))
+
+    def test_warmer_requests_only_one_anchor_batch_and_skips_duplicate_days(self):
+        collector = Mock(TERMS=["cazare bran", "cazare moieciu"])
+        collector.trends.return_value = dict(status="partial", parts={}, resume_utc=None, errors=[])
+        collector.trending_now.return_value = dict(status="ok", items=[])
+        with patch.dict(sys.modules, {"collect_data": collector}), patch("builtins.print"):
+            self.job.collect(warm=True)
+            self.job.collect(warm=True)
+        collector.seasonal.assert_not_called()
+        collector.trends.assert_called_once_with(self.job.datetime.fromisoformat(self.job.DAY).date(),
+                                                 ["cazare bran", "cazare moieciu"], limit=1)
+        collector.trending_now.assert_called_once()
+
+    def test_on_demand_delivery_accepts_long_reports_in_the_json_envelope(self):
+        path = self.job.STATE / "delivery" / "analysis.json"
+        body = "ș" * 24_000
+        def write(text):
+            path.write_bytes(json.dumps(dict(id="test", status="ok", report=text, proposal=text),
+                                        ensure_ascii=False).encode())
+        write(body)
+        self.assertGreater(path.stat().st_size, 64_000)
+        self.assertEqual(reports.analysis(path.parent)["report"], body)
+        write(body * 2)
+        self.assertFalse(reports.analysis(path.parent))
 
     def test_artifacts_match_the_page_and_survive_github_recovery(self):
         job = self.job

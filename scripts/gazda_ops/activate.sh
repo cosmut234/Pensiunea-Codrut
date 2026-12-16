@@ -27,7 +27,7 @@ for unit in codrut-notify.service codrut-chat.socket codrut-gazda.service; do
   if systemctl is-active --quiet "$unit"; then touch "$backup/$unit.active"; fi
   if systemctl is-enabled --quiet "$unit" 2>/dev/null; then touch "$backup/$unit.enabled"; fi
 done
-for name in codrut-seo.service codrut-analysis@.service; do
+for name in codrut-seo.service codrut-analysis@.service codrut-trends.service codrut-trends.timer; do
   existing="/etc/systemd/system/$name.d/90-gazda-account.conf"
   if [[ -f "$existing" ]]; then cp -p "$existing" "$backup/$name.conf"; fi
 done
@@ -49,22 +49,41 @@ ln -sfnT "$release" "$base/current"
 for unit in scripts/gazda_ops/*.socket scripts/gazda_ops/*.service; do
   install -m 644 "$unit" /etc/systemd/system/
 done
-# Both isolated editorial entry points use the working ChatGPT profile.
-for name in codrut-seo.service codrut-analysis@.service; do
+# Keep the host's service accounts, credentials and timer enablement intact.
+# The warmer has no access to the author profile or the GitHub token.
+for name in codrut-seo.service codrut-analysis@.service codrut-trends.service codrut-trends.timer; do
   folder="/etc/systemd/system/$name.d"
   install -d -m 755 "$folder"
   {
-    printf '[Service]\nEnvironment=CODEX_HOME=/var/lib/codrut-author/.codex-gazda\n'
-    printf 'Environment=CODRUT_VERIFIERS=%s/current/scripts\n' "$base"
-    if [[ "$name" == codrut-seo.service ]]; then echo 'TimeoutStartSec=65min'; fi
-    for script in weekly.sh editorial.py verify.sh; do
-      printf 'BindReadOnlyPaths=%s/current/scripts/vps/%s:/opt/codrut-seo/app/scripts/%s\n' "$base" "$script" "$script"
-    done
+    if [[ "$name" == codrut-trends.* ]]; then
+      echo '[Unit]'
+      grep '^Description=' "scripts/vps/$name"
+    fi
+    if [[ "$name" == codrut-trends.timer ]]; then
+      # Clear the inherited daily schedule before declaring the replacement.
+      printf '[Timer]\nOnCalendar=\n'
+      grep '^OnCalendar=' "scripts/vps/$name"
+    else
+      echo '[Service]'
+      for script in collect_data.py check_weekly.py serp_trends.py; do
+        printf 'BindReadOnlyPaths=%s/current/scripts/%s:/opt/codrut-seo/app/scripts/%s\n' "$base" "$script" "$script"
+      done
+      printf 'BindReadOnlyPaths=%s/current/scripts/vps/editorial.py:/opt/codrut-seo/app/scripts/editorial.py\n' "$base"
+      if [[ "$name" != codrut-trends.service ]]; then
+        echo 'Environment=CODEX_HOME=/var/lib/codrut-author/.codex-gazda'
+        printf 'Environment=CODRUT_VERIFIERS=%s/current/scripts\n' "$base"
+        printf 'BindReadOnlyPaths=%s/current/scripts/vps/SKILL.md:/opt/codrut-seo/app/data/SKILL.md\n' "$base"
+        if [[ "$name" == codrut-seo.service ]]; then echo 'TimeoutStartSec=65min'; fi
+        for script in weekly.sh verify.sh; do
+          printf 'BindReadOnlyPaths=%s/current/scripts/vps/%s:/opt/codrut-seo/app/scripts/%s\n' "$base" "$script" "$script"
+        done
+      fi
+    fi
   } >"$folder/90-gazda-account.conf"
   chmod 644 "$folder/90-gazda-account.conf"
 done
 systemctl daemon-reload
-systemd-analyze verify /etc/systemd/system/codrut-gazda*.{socket,service}
+systemd-analyze verify /etc/systemd/system/codrut-gazda*.{socket,service} codrut-trends.service codrut-trends.timer
 systemctl enable --now codrut-gazda.service
 sleep 5
 systemctl is-active --quiet codrut-gazda.service
@@ -73,5 +92,6 @@ for unit in codrut-gazda-ai.socket codrut-gazda-site.socket codrut-analysis.sock
   systemctl is-active --quiet "$unit"
 done
 if systemctl is-active --quiet codrut-notify.service; then false; fi
+systemctl try-restart codrut-trends.timer
 trap - ERR
 echo "Activated $release"

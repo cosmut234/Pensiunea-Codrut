@@ -1,5 +1,5 @@
 [Unit]
-Description=Refresh one pending Google Trends batch once a day
+Description=Refresh one pending Romanian Google Trends batch
 Wants=network-online.target
 After=network-online.target
 

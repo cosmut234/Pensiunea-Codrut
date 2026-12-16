@@ -31,19 +31,47 @@ class CollectionTests(unittest.TestCase):
     @patch.dict(os.environ, {"SERPAPI_KEY": "test"})
     @patch.object(collector, "Trends")
     @patch.object(serp_trends, "available")
-    def test_cached_report_during_cooldown(self, available, trends):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)):
-            collector.save_cache(Path(tmp) / "trends_cache.json",
-                                 {"geo": "RO", "terms": {}, "resume_utc": "2099-01-01"})
-            collector.trends(TODAY, ["bran"], limit=0)
+    def test_analysis_reads_local_trends_during_cooldown(self, available, trends):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)), \
+                patch.object(collector, "news", return_value={"status": "ok"}), \
+                patch.object(collector, "google_report", return_value={"status": "ok"}), \
+                patch.object(collector, "trending_now") as feed, patch("builtins.print"):
+            path = Path(tmp) / "trends_cache.json"
+            state = {"geo": "RO", "terms": {}, "resume_utc": "2099-01-01"}
+            collector.save_cache(path, state)
+            collector.save_cache(Path(tmp) / "trending_now_ro.json", {"status": "ok", "items": []})
+            for kwargs in ({}, {"trends_limit": 0}, {"trends_limit": 1}):
+                result = collector.collect(TODAY, **kwargs)
+                self.assertEqual(list(result["trends"]["terms"]), collector.TERMS)
+                self.assertEqual(result["trends"]["errors"][0]["reason"], "cooldown")
+                self.assertEqual(result["trending_now_ro"]["status"], "ok")
+                self.assertTrue(result["seasonal_prompts"])
+            self.assertEqual(collector.load_cache(path), state)
+            feed.assert_not_called()
         trends.assert_not_called()
         available.assert_not_called()
 
-    def test_daily_budget_rotates(self):
-        cache = {"terms": {}}
-        grains = {next(collector.pending_batches(TODAY + timedelta(days=i), ["bran"], cache, True))[0]
-                  for i in range(7)}
-        self.assertEqual(grains, {"daily", "weekly", "related_90d"})
+    def test_four_slots_rotate_even_when_daily_keeps_failing(self):
+        def fetch(today, grain, group):
+            if grain == "daily":
+                raise ValueError("Missing daily series")
+            return {term: {"end": str(today - collector.DAY)} for term in group}
+
+        anchors = ["cazare bran", "cazare moieciu"]
+        terms = [*anchors, "paște la munte"]
+        monday = date(2026, 12, 14)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)), \
+                patch.object(collector, "fetch_google", side_effect=fetch) as live:
+            collector.trends(monday, terms)
+            live.assert_not_called()
+            for i, day in enumerate((0, 3, 7, 10, 14, 17, 21, 24), 1):
+                today = monday + day * collector.DAY
+                collector.trends(today, terms, limit=20)
+                collector.trends(today, terms, limit=1)
+                self.assertEqual(live.call_count, i)
+            expected = [("daily", anchors), ("weekly", anchors),
+                        ("related_90d", anchors[:1]), ("related_90d", anchors[1:])]
+            self.assertEqual([call.args[1:] for call in live.call_args_list], expected * 2)
 
     def test_calendar_crosses_year(self):
         dates = collector.seasonal(TODAY)
@@ -73,63 +101,66 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(related["breakout"], ["first"])
         self.assertEqual(related["rising"][0]["growth_pct"], 40)
 
-    def test_rate_limit_stops_and_reads_manual(self):
-        error = requests.HTTPError(response=Mock(status_code=429))
+    @patch.dict(os.environ, {"SERPAPI_KEY": "test"})
+    def test_rate_limit_uses_retry_after_and_stops_before_backup(self):
+        reply = requests.Response()
+        reply.status_code = 429
+        reply.headers["Retry-After"] = str(9 * 86400)
         with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)), \
-                patch.object(collector, "timeline", side_effect=error) as live:
+                patch.object(collector.TrendsSession, "get", return_value=reply) as live, \
+                patch("trendspy.client.sleep"), patch("builtins.print"), \
+                patch.object(serp_trends, "available") as available:
             (Path(tmp) / "trends_manual.csv").write_text(
                 "\ufeffCategorie: toate\n\nSăptămână;cazare bran: (România)\n2026-12-06;23\n", encoding="utf-8")
-            result = collector.trends(TODAY, collector.TERMS)
+            result = collector.trends(TODAY, collector.TERMS, limit=1)
             live.assert_called_once()
+            self.assertGreater(datetime.fromisoformat(result["resume_utc"]),
+                               datetime.now(timezone.utc) + timedelta(days=8))
             self.assertEqual(result["status"], "partial")
             self.assertEqual(result["terms"]["cazare bran"]["weekly"]["points"], {"2026-12-06": 23})
-            retry = collector.trends(TODAY, collector.TERMS)
+            retry = collector.trends(TODAY, collector.TERMS, limit=1)
             self.assertEqual(retry["errors"][0]["reason"], "cooldown")
             self.assertEqual(retry["resume_utc"], result["resume_utc"])
             live.assert_called_once()
+            available.assert_not_called()
 
-    def test_partial_run_resumes_without_redownloading_or_mixing_scales(self):
-        limited = requests.HTTPError(response=Mock(status_code=429, headers={"Retry-After": "86400"}))
-        with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)), \
-                patch.object(collector, "timeline", side_effect=[
-                    {"a": {TODAY - collector.DAY: 7}}, limited,
-                    {"a": {TODAY - 8 * collector.DAY: 14}}]) as timeline, \
-                patch.object(collector, "related", return_value={"rising": [], "breakout": []}) as related:
+    def test_backoff_progresses_and_respects_http_date(self):
+        now = datetime(2026, 12, 15, tzinfo=timezone.utc)
+        reply = Mock(status_code=429, headers={})
+        limited = requests.HTTPError(response=reply)
+        with patch.object(collector, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = now
+            for failures, days in ((1, 4), (2, 8), (3, 16), (4, 16)):
+                self.assertEqual(collector.pause_until(limited, failures),
+                                 (now + timedelta(days=days)).isoformat())
+            reply.headers["Retry-After"] = "Sat, 26 Dec 2026 12:00:00 GMT"
+            self.assertEqual(collector.pause_until(limited, 2), "2026-12-26T12:00:00+00:00")
+
+    def test_cache_survives_rotation_and_csv_keeps_its_own_scale(self):
+        term = "cazare bran"
+        points = {TODAY - 16 * collector.DAY: 7}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)):
+            part = collector.series(points, "trendspy", "daily")
             path = Path(tmp) / "trends_cache.json"
-            first = collector.trends(TODAY, ["a"])
-            self.assertGreater(datetime.fromisoformat(first["resume_utc"]),
-                               datetime.now(timezone.utc) + timedelta(hours=23))
-            self.assertEqual(first["live_parts"], 1)
-            (Path(tmp) / "trends_manual.csv").write_text("Day,a\n2026-12-10,23\n")
-            cached = collector.trends(TODAY, ["a"])
-            self.assertEqual(cached["terms"]["a"]["daily"]["points"], {"2026-12-14": 7})
-            state = collector.load_cache(path)
-            state["resume_utc"] = "2020-12-01T10:00:00+00:00"
-            collector.save_cache(path, state)
-            result = collector.trends(TODAY, ["a"], limit=1)
-            self.assertEqual(result["parts"], {"live": 1, "cache": 1, "csv": 0})
-            self.assertEqual(result["missing_or_stale"], {"a": ["related_90d"]})
-            self.assertEqual(collector.trends(TODAY, ["a"])["status"], "ok")
-            self.assertEqual(collector.trends(TODAY, ["a"])["parts"]["cache"], 3)
-            related.assert_called_once()
-            self.assertEqual(timeline.call_count, 3)
-
-    def test_failed_batches_do_not_starve_other_terms(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)), \
-                patch.object(collector, "timeline", side_effect=ValueError) as timeline:
-            collector.trends(TODAY, collector.TERMS, limit=1)
-            collector.trends(TODAY, collector.TERMS, limit=1)
-            self.assertEqual(timeline.call_args.args[1], collector.TERMS[5:])
+            collector.save_cache(path, {"geo": "RO", "terms": {term: {
+                "daily": dict(part, collected=str(TODAY - 15 * collector.DAY))}}})
+            (Path(tmp) / "trends_manual.csv").write_text(f"Day,{term}\n2026-11-28,23\n")
+            result = collector.trends(TODAY, [term])
+            daily = result["terms"][term]["daily"]
+            self.assertEqual(daily["points"], {"2026-11-29": 7})
+            self.assertEqual(daily["origin"], "cache")
+            self.assertFalse(daily["stale"])
 
     def test_stale_data_is_marked_and_newest_csv_wins(self):
+        term = "cazare bran"
         with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)):
-            (Path(tmp) / "trends_manual_z.csv").write_text("Day,a\n2025-01-02,30\n")
-            (Path(tmp) / "trends_manual_a.csv").write_text("Day,a\n2026-11-03,10\n")
-            result = collector.trends(TODAY, ["a"], limit=0)
-            daily = result["terms"]["a"]["daily"]
+            (Path(tmp) / "trends_manual_z.csv").write_text(f"Day,{term}\n2025-01-02,30\n")
+            (Path(tmp) / "trends_manual_a.csv").write_text(f"Day,{term}\n2026-11-03,10\n")
+            result = collector.trends(TODAY, [term], limit=0)
+            daily = result["terms"][term]["daily"]
             self.assertTrue(daily["stale"])
             self.assertNotIn("changes", daily)
-            self.assertIn("daily", result["missing_or_stale"]["a"])
+            self.assertIn("daily", result["missing_or_stale"][term])
             self.assertEqual(daily["points"], {"2026-11-03": 10})
 
     def test_ro_feed_keeps_only_recent_local_topics_across_outages(self):
@@ -244,18 +275,44 @@ class AlternativeTests(unittest.TestCase):
         self.assertEqual(got, {"breakout": ["a"], "rising": [{"query": "b", "growth_pct": 20}]})
 
     def test_google_cooldown_does_not_block_free_alternative(self):
+        term = "cazare bran"
         with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)), \
                 patch.dict(os.environ, {"SERPAPI_KEY": "PRIVATE_VALUE"}), \
                 patch.object(serp_trends, "available", return_value=200), \
-                patch.object(serp_trends, "fetch", return_value={"bran": {TODAY - collector.DAY: 23}}) as get:
+                patch.object(serp_trends, "fetch", return_value={term: {TODAY - collector.DAY: 23}}) as get, \
+                patch.object(collector, "fetch_google") as google:
             path = Path(tmp) / "trends_cache.json"
             collector.save_cache(path, {"geo": "RO", "terms": {}, "resume_utc": "2099-01-01",
-                                        "backup_calls": [str(TODAY)] * 149})
-            result = collector.trends(TODAY, ["bran"])
-            self.assertEqual(result["terms"]["bran"]["daily"]["source"], "serpapi")
+                                        "backup_calls": [str(TODAY)] * 148})
+            result = collector.trends(TODAY, [term, "vacanță"], limit=10)
+            self.assertEqual(result["terms"][term]["daily"]["source"], "serpapi")
+            self.assertEqual(get.call_args.args[2], [term])
             self.assertNotIn("PRIVATE_VALUE", json.dumps(result) + path.read_text())
-            collector.trends(TODAY, ["bran"])
+            collector.trends(TODAY, [term], limit=1)
             get.assert_called_once()
+            collector.trends(TODAY + 3 * collector.DAY, [term], limit=1)
+            collector.trends(TODAY + 7 * collector.DAY, [term], limit=1)
+            self.assertEqual(get.call_count, 2)
+            self.assertEqual(len(collector.load_cache(path)["backup_calls"]), 150)
+            google.assert_not_called()
+
+    def test_serp_rate_limit_counts_failed_search_and_pauses(self):
+        limited = requests.HTTPError(response=Mock(status_code=429, headers={"Retry-After": "864000"}))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(collector, "DATA", Path(tmp)), \
+                patch.dict(os.environ, {"SERPAPI_KEY": "test"}), \
+                patch.object(serp_trends, "available", return_value=200), \
+                patch.object(serp_trends, "fetch", side_effect=limited) as get:
+            path = Path(tmp) / "trends_cache.json"
+            collector.save_cache(path, {"geo": "RO", "terms": {}, "resume_utc": "2099-01-01"})
+            collector.trends(TODAY, collector.TERMS, limit=1)
+            result = collector.trends(TODAY + 3 * collector.DAY, collector.TERMS, limit=1)
+            get.assert_called_once()
+            state = collector.load_cache(path)
+            self.assertEqual(state["backup_calls"], [str(TODAY)])
+            self.assertGreater(datetime.fromisoformat(state["serpapi_cooldown"]["resume_utc"]),
+                               datetime.now(timezone.utc) + timedelta(days=9))
+            self.assertIn({"source": "serpapi", "reason": "cooldown", "previous": "http_429"},
+                          result["errors"])
 
 
 class TelegramTests(unittest.TestCase):
@@ -299,6 +356,17 @@ class EditorialTests(unittest.TestCase):
         for group in FACTS["photos"].values():
             for photo in group:
                 self.assertTrue((ROOT / photo).is_file())
+
+    def test_report_length_is_advisory_but_delivery_and_content_are_checked(self):
+        text = f"## {HEADINGS[0]}\n" + "O observație relevantă. " * 120
+        text += f"\n## {HEADINGS[1]}\nFără schimbări.\n## {HEADINGS[2]}\nimg/buc.webp\n"
+        text += f"## {HEADINGS[3]}\n1. A\n2. B\n3. C\n"
+        self.assertGreater(len(text.split()), 350)
+        validate_report(text, FACTS)
+        for invalid in (text.replace("img/buc.webp", "imagine.jpg"), text.replace("3. C", "4. D"),
+                        text.replace("2. B", "2. B la 9999 lei"), text + "PRIVATE KEY", text + "ă"*32_000):
+            with self.assertRaises(ValueError):
+                validate_report(invalid, FACTS)
 
     def test_reject_extra_sections_and_pages(self):
         text = "".join(f"## {title}\nbody\n" for title in HEADINGS[:2])

@@ -43,6 +43,14 @@ Administratorul primește capturile înaintea raportului și a butoanelor de dec
 
 După integrare, verificarea fiecărui URL începe după 30 de secunde și se poate relua după repornire. Botul trimite URL-ul canonic la IndexNow doar când răspunsul public este HTTP 200, conținutul corespunde versiunii aprobate și cheia de la `/indexnow.txt` este validă. Dacă pagina întârzie, după aproximativ 41 de minute administratorul primește rezultatul. Confirmarea IndexNow indică primirea cererii. Indexarea efectivă depinde de motorul de căutare.
 
+## Colectarea Trends după următoarea instalare
+
+Timerul păstrează starea de activare de pe server. Când este activ, pornește luni și joi la 07:30 în fusul Europe/Bucharest. Fiecare rulare poate cere un singur lot pentru „cazare bran” și „cazare moieciu”. O rotație completă durează cel puțin 14 zile și acoperă seriile zilnice, seriile săptămânale și interogările asociate fiecărui termen. Calendarul sezonier rămâne un reper editorial.
+
+După o limitare HTTP 429, colectorul așteaptă 4, 8 sau 16 zile în funcție de numărul eșecurilor consecutive. Respectă o pauză mai lungă dacă furnizorul o cere. SerpApi poate prelua un lot într-o rulare ulterioară dacă există acces gratuit. Raportul săptămânal și analiza la cerere citesc local seriile, exporturile CSV și ultimul flux național salvat. Verifică data ultimei observații înainte să interpretezi rezultatul.
+
+Pachetul montează în regim de citire colectorul, validatorul și instrucțiunile editoriale. Reperul de 200–350 de cuvinte ajută redactarea. Raportul trebuie să respecte structura, să folosească fapte verificate și să încapă în limita tehnică de 64.000 de octeți UTF-8. La revenire se restaurează configurațiile anterioare ale serviciilor și timerului.
+
 ## Verificare și instalare
 
 Pachetul este destinat serverului Azure existent, cu Ubuntu x86-64, Python 3.12, serviciile de analiză, conturile Linux, Node, Codex și mediul de verificare Chromium deja instalate. Modelul de voce și pachetele Python au verificări SHA-256. Directorul de destinație al arhivei trebuie să fie în afara site-ului.

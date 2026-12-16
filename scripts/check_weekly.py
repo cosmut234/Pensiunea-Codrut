@@ -47,11 +47,12 @@ def check_claims(text, facts):
 
 
 def validate_report(text, facts):
+    # Match the Telegram inbox capacity. An editorial length target is advisory.
+    require(len(text.encode("utf-8")) <= 64_000, "Report exceeds delivery size")
     headings = re.findall(r"^#+ .+$", text, re.M)
     require(headings == ["## " + heading for heading in HEADINGS], "Expected four report headings")
     sections = re.split(r"^## .+$", text, flags=re.M)
     require(not sections[0].strip() and all(s.strip() for s in sections[1:]), "Empty or extra section")
-    require(len(text.split()) <= 250, "Report too long")
     require(re.findall(r"^(\d+)\. ", sections[-1], re.M) == ["1", "2", "3"], "Expected three videos")
     require(any(p in sections[3] for paths in facts["photos"].values() for p in paths), "Missing real photo")
     check_claims("\n".join(sections[3:]), facts)

@@ -21,7 +21,7 @@ restore_mode() {
 }
 restore_mode "$backup/directory.mode" "$facts"
 restore_mode "$backup/file.mode" "$facts/pensiune_facts.json"
-for name in codrut-seo.service codrut-analysis@.service; do
+for name in codrut-seo.service codrut-analysis@.service codrut-trends.service codrut-trends.timer; do
   target="/etc/systemd/system/$name.d/90-gazda-account.conf"
   if [[ -f "$backup/$name.conf" ]]; then
     install -m 644 "$backup/$name.conf" "$target"
@@ -38,6 +38,7 @@ if [[ -s "$backup/previous" ]]; then
   done
 fi
 systemctl daemon-reload
+systemctl try-restart codrut-trends.timer
 for unit in codrut-chat.socket codrut-notify.service codrut-gazda.service; do
   if [[ -e "$backup/$unit.enabled" ]]; then systemctl enable "$unit"; fi
   if [[ -e "$backup/$unit.active" ]]; then systemctl start "$unit"; fi
