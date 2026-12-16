@@ -488,7 +488,9 @@ document.documentElement.classList.add("js");
       trackContact("click_email", "email");
     } else if (/^https:\/\/(?:www\.)?google\.(?:com|ro)\/maps(?:[/?#]|$)/i.test(href)) {
       const placeId = new URLSearchParams(link.search).get("query_place_id");
-      if (placeId === "ChIJwTv00os3s0ARm7v3Bo26CHc") trackContact("click_maps", "maps");
+      if (link.hasAttribute("data-guesthouse-map") || placeId === "ChIJwTv00os3s0ARm7v3Bo26CHc") {
+        trackContact("click_maps", "maps");
+      }
       else sendAnalyticsEvent("guide_map_click");
     }
   });
