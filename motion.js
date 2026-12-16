@@ -1,6 +1,7 @@
 // The page stays readable if the optional motion files never load.
 (() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  if (reduced.matches || navigator.connection?.saveData) return;
 
   const load = (file, ready) => {
     const script = document.createElement("script");
@@ -26,7 +27,6 @@
     });
   }
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function draw(section) {
     section.querySelector(".flourish path")?.animate(
       { strokeDasharray: ["185", "185"], strokeDashoffset: [185, 0] },

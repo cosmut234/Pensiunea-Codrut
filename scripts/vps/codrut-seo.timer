@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly SEO for Pensiunea Codrut on Monday at 06:00 UTC
+
+[Timer]
+OnCalendar=Mon *-*-* 06:00:00 UTC
+Persistent=true
+AccuracySec=1min
+Unit=codrut-seo.service
+
+[Install]
+WantedBy=timers.target

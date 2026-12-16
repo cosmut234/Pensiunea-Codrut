@@ -1,0 +1,39 @@
+[Unit]
+Description=One private conversation turn for the host
+
+[Service]
+User=codrut-author
+EnvironmentFile=/etc/codrut-seo/chat.env
+Environment=CODEX_HOME=/var/lib/codrut-author/.codex-gazda
+UnsetEnvironment=GITHUB_TOKEN GH_TOKEN GROQ_API_KEY
+ReadWritePaths=/var/lib/codrut-author/.codex-gazda
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+ExecStart=/usr/bin/python3 -B -m gazda.worker
+RuntimeMaxSec=90
+MemoryMax=640M
+TasksMax=120
+CPUQuota=80%
+Nice=8
+InaccessiblePaths=-/var/lib/codrut-notify -/var/lib/codrut-gazda -/var/lib/codrut-seo -/var/lib/codrut-author/.codex -/opt/codrut-seo/app/facts -/var/lib/codrut-author/proposal.json -/var/lib/codrut-author/last-run.log
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LimitCORE=0
+Environment=PYTHONPATH=/opt/codrut-gazda/current/scripts
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+Environment=PATH=/opt/codrut-gazda/env/bin:/opt/codrut-seo/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/opt/codrut-gazda/current/scripts
+InaccessiblePaths=-/srv/northstar -/opt/northai -/run/docker.sock -/etc/codrut-seo

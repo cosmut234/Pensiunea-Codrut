@@ -1,0 +1,27 @@
+[Unit]
+Description=Refresh one pending Romanian Google Trends batch
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=codrut-seo
+Environment=OPENBLAS_NUM_THREADS=1
+EnvironmentFile=-/etc/codrut-seo/serpapi.env
+ExecStart=/opt/codrut-seo/setup/venv/bin/python -B /opt/codrut-seo/app/scripts/editorial.py warm
+UMask=0077
+TimeoutStartSec=10min
+Nice=15
+CPUQuota=50%
+MemoryMax=512M
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/lib/codrut-seo/data
+InaccessiblePaths=-/etc/codrut-seo -/srv/northstar -/opt/northai -/run/docker.sock
+LimitCORE=0

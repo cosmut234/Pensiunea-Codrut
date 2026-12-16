@@ -1,0 +1,51 @@
+[Unit]
+Description=Pensiunea Codrut - Telegram
+After=network-online.target codrut-gazda-ai.socket codrut-gazda-site.socket
+Wants=network-online.target
+Requires=codrut-gazda-ai.socket codrut-gazda-site.socket
+Conflicts=codrut-notify.service
+
+[Service]
+Type=exec
+User=codrut-notify
+SupplementaryGroups=codrut-facts
+StateDirectory=codrut-gazda
+StateDirectoryMode=0700
+EnvironmentFile=/etc/codrut-seo/chat.env
+EnvironmentFile=/etc/codrut-seo/notify.env
+UnsetEnvironment=GITHUB_TOKEN GH_TOKEN CODEX_HOME
+Environment=PIPER_BIN=/opt/codrut-gazda/env/bin/piper
+Environment=PIPER_MODEL=/opt/codrut-gazda/env/ro_RO-mihai-medium.onnx
+LoadCredential=telegram.token:/etc/codrut-seo/telegram.token
+BindReadOnlyPaths=/var/lib/codrut-seo/delivery:/run/codrut-gazda-reports
+ExecStartPre=/opt/codrut-gazda/env/bin/python -B -m gazda --check
+ExecStart=/opt/codrut-gazda/env/bin/python -B -m gazda
+Restart=on-failure
+RestartSec=12
+TimeoutStopSec=45
+MemoryMax=600M
+TasksMax=48
+InaccessiblePaths=-/var/lib/codrut-author
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LimitCORE=0
+Environment=PYTHONPATH=/opt/codrut-gazda/current/scripts
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+Environment=PATH=/opt/codrut-gazda/env/bin:/opt/codrut-seo/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/opt/codrut-gazda/current/scripts
+InaccessiblePaths=-/srv/northstar -/opt/northai -/run/docker.sock -/etc/codrut-seo
+
+[Install]
+WantedBy=multi-user.target
