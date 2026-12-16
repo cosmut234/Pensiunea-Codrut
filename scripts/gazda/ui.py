@@ -84,11 +84,13 @@ def agenda(scope, tasks, paused, page=0):
 
 
 def chunks(text, size=3500):
-    while len(text) > size:
-        end = text.rfind("\n", 0, size)
-        if end <= 0:
-            end = size
+    # Keep room for the review link or delivery notice, including with emoji.
+    while len(text.encode("utf-16-le")) > 2 * size:
+        prefix = text.encode("utf-16-le")[:2 * size].decode("utf-16-le", errors="ignore")
+        end = prefix.rfind("\n") + 1
+        if not prefix[:end].strip():
+            end = len(prefix)
         yield text[:end]
-        text = text[end:].lstrip()
+        text = text[end:]
     if text:
         yield text

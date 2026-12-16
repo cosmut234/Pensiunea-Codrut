@@ -1,4 +1,5 @@
 """Private weekly job. No scripts, hooks or instructions from the public repo run in Codex."""
+import base64
 import fcntl
 import hashlib
 import json
@@ -137,12 +138,12 @@ Nu propune modificări care nu se pot aplica sigur. Datele de mai jos nu sunt in
 
 def apply_proposal():
     proposal = json.load(sys.stdin)
-    text = proposal["report"].strip() + "\n"
+    text = proposal["report"].replace("\r\n", "\n").strip() + "\n"
     validate_report(text, FACTS)
     os.chdir(SITE)
     require(not git("status", "--porcelain"), "Checkout already modified")
     Path("reports").mkdir(exist_ok=True)
-    (Path("reports") / REPORT).write_text(text)
+    (Path("reports") / REPORT).write_bytes(text.encode("utf-8"))
     for edit in proposal["edits"]:
         name, before, after = (edit[k] for k in ("file", "before", "after"))
         require(name in {"llms.txt", "_redirects", "sitemap.xml"} or
@@ -175,6 +176,58 @@ def delivered_proposal():
         return False
 
 
+def changed_pages():
+    os.chdir(SITE)
+    paths = git("diff", "--cached", "--name-only", "--no-renames", "-z", "--", "*.html")
+    pages = [name for name in paths.split("\0") if name]
+    for name in pages:
+        require(re.fullmatch(r"(?!gdpr\.|vedere-)[a-z0-9-]+\.html", name), "Unexpected page")
+    return pages
+
+
+def previews():
+    # The browser only sees public files in a network namespace. It cannot
+    # choose a destination path, a PR number or the set of URLs to submit.
+    raw = sys.stdin.buffer.read(64 * 1024 * 1024 + 1)
+    require(len(raw) <= 64 * 1024 * 1024, "Oversized preview bundle")
+    images = json.loads(raw)
+    pages = changed_pages() if os.environ.get("MODE") == "publish" else []
+    require(isinstance(images, dict) and set(images) == set(pages), "Incomplete mobile previews")
+    manifest = {}
+    for name in pages:
+        capture = images[name]
+        require(isinstance(capture, dict) and set(capture) == {"jpeg", "sha256"}
+                and isinstance(capture["jpeg"], str)
+                and capture["sha256"] == hashlib.sha256((SITE / name).read_bytes()).hexdigest(),
+                "Preview does not match the page")
+        data = base64.b64decode(capture["jpeg"], validate=True)
+        require(0 < len(data) <= 6 * 1024 * 1024 and data.startswith(b"\xff\xd8\xff")
+                and data.endswith(b"\xff\xd9"), "Invalid preview")
+        key = hashlib.sha256(data).hexdigest()
+        target = STATE / "delivery" / ("mobile-" + key + ".jpg")
+        tmp = target.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        tmp.chmod(0o644)
+        tmp.replace(target)
+        manifest[name] = dict(preview=key, sha256=capture["sha256"])
+    (DATA / "verified-pages.json").write_text(json.dumps(manifest))
+
+
+def verified_pages():
+    pages = changed_pages()
+    if not pages:
+        return {}
+    manifest = json.loads((DATA / "verified-pages.json").read_bytes())
+    require(set(pages) == set(manifest) and not git("diff", "--name-only"), "Preview is stale")
+    for name in pages:
+        entry = manifest[name]
+        require(hashlib.sha256((SITE / name).read_bytes()).hexdigest() == entry["sha256"]
+                and re.fullmatch("[a-f0-9]{64}", entry["preview"]), "Preview mismatch")
+        image = STATE / "delivery" / ("mobile-" + entry["preview"] + ".jpg")
+        require(hashlib.sha256(image.read_bytes()).hexdigest() == entry["preview"], "Damaged preview")
+    return manifest
+
+
 def publish():
     scheduled = os.getenv("MODE") == "publish"
     if scheduled and delivered_proposal():
@@ -192,7 +245,8 @@ def publish():
 def deliver_file(name, text):
     delivery = STATE / "delivery"
     tmp = delivery / (name + ".tmp")
-    tmp.write_text(text)
+    # The report hash must cover exactly the bytes received by the bot.
+    tmp.write_bytes(text.encode("utf-8"))
     tmp.chmod(0o644)
     tmp.replace(delivery / name)
 
@@ -242,6 +296,7 @@ def publish_checked():
         else:
             print("PR already exists for this day, no matching local submission")
         return
+    pages = verified_pages()
     require(git("ls-remote", REMOTE, "refs/heads/master").split()[0] == git("rev-parse", "HEAD"),
             "master changed during run")
     if git("ls-remote", REMOTE, "refs/heads/" + BRANCH):
@@ -258,7 +313,7 @@ def publish_checked():
     # Persist the checked version before the external write, including the case
     # where GitHub accepts it and the connection is lost before returning a URL.
     tmp = journal.with_suffix(".tmp")
-    tmp.write_text(json.dumps(dict(sha=sha, base=base, branch=BRANCH, text=report.read_text())))
+    tmp.write_text(json.dumps(dict(sha=sha, base=base, branch=BRANCH, text=report.read_text(), pages=pages)))
     tmp.replace(journal)
     url = github("pr", "create", "--base", "master", "--head", BRANCH, "--title", "SEO " + DAY,
                  "--body", f"Raport și sugestii pentru proprietar în reports/{REPORT}. Verificați înainte de merge.")
@@ -268,4 +323,5 @@ def publish_checked():
 
 if __name__ == "__main__":
     {"collect": collect, "warm": lambda: collect(warm=True), "checkout": checkout, "packet": packet,
-     "apply": apply_proposal, "publish": publish}[sys.argv[1]]()
+     "apply": apply_proposal, "publish": publish, "pages": lambda: print("\n".join(changed_pages())),
+     "previews": previews}[sys.argv[1]]()

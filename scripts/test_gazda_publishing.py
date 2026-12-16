@@ -111,6 +111,7 @@ class Server:
         self.master, self.tip, self.pr = BASE, None, None
         self.writes, self.queries = [], []
         self.entries = {}
+        self.weekly_pages = {}
         self.checks = []
         self.status = {"total_count": 0, "state": "pending"}
         self.tree = TREE
@@ -154,6 +155,13 @@ class Server:
             return result
         if path == f"contents/reports/weekly-2026-12-15.md?ref={HEAD}":
             return _response(dict(type="file", encoding="base64", content=base64.b64encode(REPORT).decode()))
+        if path == f"commits/{HEAD}?per_page=100":
+            files = [dict(filename="reports/weekly-2026-12-15.md", status="added")]
+            files.extend(dict(filename=name, status="modified") for name in self.weekly_pages)
+            return _response(dict(sha=HEAD, files=files))
+        for name, html in self.weekly_pages.items():
+            if path == f"contents/{name}?ref={HEAD}":
+                return _response(dict(type="file", encoding="base64", content=base64.b64encode(html).decode()))
         if path.startswith("git/ref/heads/"):
             branch = path[len("git/ref/heads/"):]
             assert branch in ("master", self.branch)
@@ -369,6 +377,30 @@ class PublicationTests(unittest.TestCase):
     def test_master_advanced_rejection_still_allowed_approval_blocked(self):
         self.server.branch = REF["branch"]
         self.server.proposal()["base"]["sha"] = self.server.master = MERGED
+        with self.assertRaises(pub.Conflict):
+            pub.decide(REF, True)
+        pub.decide(REF, False)
+        self.assertEqual([method for method, _, _ in self.server.writes], ["PATCH"])
+
+    def test_mobile_review_matches_every_changed_page_of_the_pinned_commit(self):
+        self.server.branch = REF["branch"]
+        self.server.proposal()
+        self.server.weekly_pages = {"ghid-nou.html": b"guide", "index.html": b"link"}
+        pages = {name: dict(sha256=hashlib.sha256(raw).hexdigest(), preview="f"*64)
+                 for name, raw in self.server.weekly_pages.items()}
+        for wrong in ({}, {"index.html": pages["index.html"]},
+                      {**pages, "extra.html": pages["index.html"]},
+                      {**pages, "ghid-nou.html": pages["index.html"]}):
+            with self.subTest(pages=list(wrong)), self.assertRaises(pub.Conflict):
+                pub.decide(dict(REF, pages=wrong), True)
+        self.assertFalse(self.server.writes)
+        pub.decide(dict(REF, pages=pages), True)
+        self.assertEqual([method for method, _, _ in self.server.writes], ["PUT"])
+
+    def test_legacy_report_cannot_approve_unseen_html_but_can_be_closed(self):
+        self.server.branch = REF["branch"]
+        self.server.proposal()
+        self.server.weekly_pages = {"index.html": b"unreviewed"}
         with self.assertRaises(pub.Conflict):
             pub.decide(REF, True)
         pub.decide(REF, False)

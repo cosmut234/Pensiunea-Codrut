@@ -1,8 +1,12 @@
 """Rehearse release generation and same-day delivery recovery without GitHub or Telegram."""
 import hashlib
+import base64
+import io
 import importlib.util
 import json
 import os
+import subprocess
+from contextlib import chdir
 from pathlib import Path
 import sys
 import tarfile
@@ -12,6 +16,7 @@ from unittest.mock import Mock, patch
 
 from gazda import reports
 from gazda_ops import build
+from check_weekly import HEADINGS, prepare
 
 
 class PrivateRelease(unittest.TestCase):
@@ -26,6 +31,8 @@ class PrivateRelease(unittest.TestCase):
                 self.assertEqual(set(entries) | {"SHA256SUMS"}, set(archive.getnames()))
                 self.assertEqual(sum(name.endswith(".webp") for name in entries), 4)
                 self.assertIn("scripts/vps/weekly.sh", entries)
+                self.assertIn("scripts/seo-mobile.cjs", entries)
+                self.assertIn("scripts/gazda/seo.py", entries)
                 for name, checksum in entries.items():
                     self.assertTrue(name.startswith(("scripts/", "img/")))
                     self.assertNotRegex(name, r"(^|/)\.\.|\.(json|env|token|sqlite)$|^scripts/test_")
@@ -56,6 +63,67 @@ class WeeklyDelivery(unittest.TestCase):
         self.job = job
         self.journal = job.DATA / "submission.json"
         self.journal.write_text(json.dumps(dict(sha="a"*40, base="b"*40, branch=job.BRANCH, text="Raport original.")))
+
+    def test_artifacts_match_the_page_and_survive_github_recovery(self):
+        job = self.job
+        page = job.SITE / "nou.html"
+        page.write_bytes(b"approved")
+        job.changed_pages = Mock(return_value=[page.name])
+        job.git = Mock(return_value="")
+        raw = b"\xff\xd8\xffimage\xff\xd9"
+        images = {page.name: dict(jpeg=base64.b64encode(raw).decode(), sha256=hashlib.sha256(b"approved").hexdigest())}
+        with patch.dict(os.environ, MODE="publish"), patch.object(sys, "stdin") as stream:
+            stream.buffer = io.BytesIO(b"{}")
+            with self.assertRaises(ValueError):
+                job.previews()
+            page.write_bytes(b"edited-during-capture")
+            stream.buffer = io.BytesIO(json.dumps(images).encode())
+            with self.assertRaisesRegex(ValueError, "match the page"):
+                job.previews()
+            page.write_bytes(b"approved")
+            stream.buffer = io.BytesIO(json.dumps(images).encode())
+            job.previews()
+        pages = job.verified_pages()
+        page.write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            job.verified_pages()
+        text = "Raportul săptămânii\n\nO propunere pentru gazdă.\n"
+        self.journal.write_text(json.dumps({**json.loads(self.journal.read_bytes()), "pages": pages, "text": text}))
+        job.record_proposal(42, "a"*40, self.journal)
+        folder = job.STATE / "delivery"
+        report = reports.latest(folder)
+        self.assertEqual((folder / job.REPORT).read_bytes(), text.encode())
+        self.assertEqual(report.ref["pages"], pages)
+        self.assertEqual(reports.preview(folder, report.messages()[0]["preview"]), raw)
+
+    def test_only_the_validated_public_report_is_staged_with_private_folders_ignored(self):
+        job = self.job
+        with chdir(job.SITE):
+            def git(*args):
+                return subprocess.check_output(["git", "-c", "core.autocrlf=false", *args], text=True)
+            git("init", "-q")
+            Path(".gitignore").write_bytes((build.ROOT / ".gitignore").read_bytes())
+            git("add", ".gitignore")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "base")
+            Path("data").mkdir()
+            Path("data/owner_profile.json").write_text("private")
+            Path("reports/audit.md").write_text("private")
+            body = "".join(f"## {title}\nbody\n" for title in HEADINGS[:2])
+            body += f"## {HEADINGS[2]}\nimg/buc.webp\n## {HEADINGS[3]}\n1. A\n2. B\n3. C\n"
+            (Path("reports") / job.REPORT).write_text(body, encoding="utf-8")
+            facts = {
+                "photos": {"kitchen": ["img/buc.webp"]},
+                "rooms": {"double": {"from_ron_per_room_night": 200}, "family": {"from_ron_per_room_night": 300},
+                          "published_examples_ron": {}},
+                "location": {"bran_castle_driving_km_range": [7, 8], "bucharest_route": {"approx_km": 180}},
+                "nearby": {"driving_estimates": [], "zarnesti_gorge_length_km": 2},
+            }
+            prepare(job.DAY, facts)
+            self.assertEqual(git("diff", "--cached", "--name-only").strip(), "reports/" + job.REPORT)
+            self.assertEqual(job.changed_pages(), [])
+            Path("nou.html").write_text("page")
+            git("add", "nou.html")
+            self.assertEqual(job.changed_pages(), ["nou.html"])
 
     def test_restart_after_github_creation_recovers_only_the_pinned_report(self):
         with self.assertRaises(ValueError):

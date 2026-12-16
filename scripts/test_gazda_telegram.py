@@ -131,6 +131,7 @@ class TelegramTests(unittest.TestCase):
         markup = {"inline_keyboard": [[{"text": "Ascultă", "callback_data": "listen"}]]}
         for method, field, content, extension, mime in (
             ("sendPhoto", "photo", JPEG, "jpg", "image/jpeg"),
+            ("sendDocument", "document", JPEG, "jpg", "image/jpeg"),
             ("sendPhoto", "photo", PNG, "png", "image/png"),
             ("sendVoice", "voice", OGG_OPUS, "ogg", "audio/ogg"),
             ("sendVoice", "voice", MP3, "mp3", "audio/mpeg"),

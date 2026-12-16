@@ -1,8 +1,12 @@
 """Recoverable effects. A committed turn never does a network write inline."""
 import asyncio
+import io
 
-from . import changes, publishing, reports, ui
+from PIL import Image
+
+from . import changes, publishing, reports, seo, ui
 from .calendar_ro import daytime, next_daytime, next_ping
+from .telegram import TelegramError
 
 
 def active(app, scope):
@@ -29,7 +33,33 @@ async def deliver(app, job):
     if data.get("markup"):
         params["reply_markup"] = data["markup"]
     text = data["text"]
-    if data.get("voice"):
+    if data.get("requires") and not reports.delivered(store, data["review"], data["requires"]):
+        params.pop("reply_markup", None)
+        text += "\n\nCaptură incompletă. Redeschide raportul pentru a reîncerca."
+    if data.get("preview"):
+        if job.scope != "admin":
+            raise ValueError("Administrator only")
+        raw = reports.preview(app.inbox, data["preview"])
+        try:
+            with Image.open(io.BytesIO(raw), formats=("JPEG",)) as image:
+                w, h = image.size
+                if w != 390 or h < 844:
+                    raise ValueError("Invalid mobile viewport")
+                image.load()
+        except (OSError, Image.DecompressionBombError) as exc:
+            raise ValueError("Invalid mobile capture") from exc
+        # Preserve the full resolution of long, narrow guides.
+        document = w + h > 10000 or max(w, h) > 20 * min(w, h)
+        if not document:
+            try:
+                await asyncio.to_thread(app.telegram.call, "sendPhoto", photo=raw, caption=text, **params)
+            except TelegramError as error:
+                if error.code != 400:
+                    raise
+                document = True
+        if document:
+            await asyncio.to_thread(app.telegram.call, "sendDocument", document=raw, caption=text, **params)
+    elif data.get("voice"):
         voice = await asyncio.to_thread(app.telegram.speak, text)
         if not active(app, job.scope):
             store.done(job)
@@ -43,6 +73,12 @@ async def deliver(app, job):
                                 link_preview_options={"is_disabled": True}, **params)
     with store.atomic():
         store.done(job)
+        if data.get("preview"):
+            receipts = store.get("mobile_receipts", {})
+            if receipts.get("review") != data["review"] or not isinstance(receipts.get("sent"), dict):
+                receipts = {"review": data["review"], "sent": {}}
+            receipts["sent"][data["page"]] = data["preview"]
+            store.set("mobile_receipts", receipts)
         if data.get("proactive"):
             store.set("ping", next_ping(app.clock()))
     app.sent_at[job.lane] = app.clock()
@@ -76,11 +112,17 @@ async def site(app, job):
             report = reports.latest(app.inbox)
             if scope != "admin" or not report or not report.ref or report.key != job.data["key"]:
                 raise publishing.Conflict("Stale proposal")
+            if job.kind == "approve" and not reports.delivered(store, report.key, report.previews):
+                raise publishing.Conflict("Incomplete previews")
             status = await asyncio.to_thread(app.publisher.request, job.kind, job.data)
             if status != "reviewed":
                 raise OSError("Unconfirmed review")
             with store.atomic():
                 store.set("reviewed", report.key)
+                if job.kind == "approve":
+                    for name, entry in report.ref.get("pages", {}).items():
+                        store.enqueue("seo", "admin", "index", {"page": name, "sha256": entry["sha256"]},
+                                      app.clock() + 30, name="index:" + report.key + ":" + name)
                 app.out("admin", ui.message("Propunerea a fost integrată în master." if job.kind == "approve"
                                             else "Propunerea a fost închisă fără integrare."))
                 store.done(job)
@@ -138,3 +180,24 @@ async def site(app, job):
                 if scope == "owner":
                     app.out("admin", ui.message("Actualizarea site-ului necesită verificare. Fișa sau paginile diferă."))
             store.done(job)
+
+
+async def index_page(app, job):
+    if job.scope != "admin" or job.kind != "index":
+        raise ValueError("Invalid SEO job")
+    page = job.data["page"]
+    status = await asyncio.to_thread(seo.submit, page, job.data["sha256"])
+    delays = (30, 60, 120, 240, 480, 600, 900)
+    if status not in ("accepted", "refused") and job.attempts < len(delays):
+        app.store.retry(job, app.clock() + delays[job.attempts])
+        return
+    result = {
+        "accepted": "Pagina publică a fost verificată. IndexNow a primit cererea.",
+        "refused": "Pagina este publică. IndexNow a refuzat cererea. Verifică cheia și domeniul.",
+        "deploy": "Versiunea aprobată nu a putut fi confirmată pe site. Nu am anunțat IndexNow.",
+        "key": "Pagina este publică. Verifică fișierul indexnow.txt de pe domeniu.",
+        "indexnow": "Pagina este publică. IndexNow nu a confirmat primirea cererii.",
+    }[status]
+    with app.store.atomic():
+        app.out("admin", ui.message(result + "\n" + seo.url(page)))
+        app.store.done(job)

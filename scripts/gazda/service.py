@@ -13,7 +13,7 @@ from .conversation import Conversation, trim
 from .store import token
 from .telegram import TelegramError
 
-LANES = ("in:admin", "in:owner", "clock", "publish", "out:admin", "out:demo", "out:owner")
+LANES = ("in:admin", "in:owner", "clock", "publish", "seo", "out:admin", "out:demo", "out:owner")
 
 
 def diagnostic(action, error):
@@ -243,6 +243,8 @@ class Application:
                 await effects.alarm(self, job)
             elif job.lane == "publish":
                 await effects.site(self, job)
+            elif job.lane == "seo":
+                await effects.index_page(self, job)
             else:
                 raise RuntimeError("Unknown job")
         except Exception as exc:

@@ -566,6 +566,126 @@ class Flows(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(m["chat_id"] == ADMIN for m in self.phone.sent))
         self.assertFalse(self.ai.calls)
 
+    def illustrated_report(self, height=1800):
+        image = io.BytesIO()
+        Image.new("RGB", (390, height), "white").save(image, "JPEG")
+        key = hashlib.sha256(image.getvalue()).hexdigest()
+        path = self.inbox / ("mobile-" + key + ".jpg")
+        path.write_bytes(image.getvalue())
+        meta = self.report().with_suffix(".md.json")
+        ref = json.loads(meta.read_bytes())
+        ref["pages"] = {"ghid-nou.html": {"preview": key, "sha256": "c" * 64}}
+        meta.write_text(json.dumps(ref))
+        return path
+
+    async def test_mobile_then_approval_then_durable_indexing(self):
+        path = self.illustrated_report()
+        self.store.set("active:admin", True)
+        admin.check_reports(self.app, self.time)
+        await self.pump()
+        photo, report = self.phone.sent
+        self.assertEqual(photo["method"], "sendPhoto")
+        self.assertEqual(photo["photo"], path.read_bytes())
+        self.assertEqual(photo["chat_id"], ADMIN)
+        self.site.request.return_value = "reviewed"
+        with patch("gazda.seo.submit", side_effect=["deploy", "accepted"]) as submit:
+            await self.send(uid=ADMIN, callback=button(report, "Aprobă"))
+            submit.assert_not_called()
+            self.reopen()
+            self.time += 30
+            await self.pump()
+            self.assertEqual(len(self.store.jobs("WHERE lane='seo'")), 1)
+            self.time += 30
+            await self.pump()
+            submit.assert_called_with("ghid-nou.html", "c" * 64)
+            self.assertIn("IndexNow a primit", self.phone.sent[-1]["text"])
+            self.assertFalse(self.store.jobs("WHERE lane='seo'"))
+            self.site.request.assert_called_once()
+
+    async def test_full_height_document_and_rejection_skip_indexing(self):
+        self.illustrated_report(9500)
+        self.site.request.return_value = "reviewed"
+        report = await self.send("/raport", ADMIN)
+        self.assertEqual(self.phone.sent[-2]["method"], "sendDocument")
+        await self.send(uid=ADMIN, callback=button(report, "Respinge"))
+        self.assertFalse(self.store.jobs("WHERE lane='seo'"))
+
+    async def test_damaged_image_hides_approval_and_never_uses_owner_archive(self):
+        self.illustrated_report().write_bytes(b"damaged")
+        report = await self.send("/raport", ADMIN)
+        self.assertFalse(inline(report))
+        self.assertIn("Captură incompletă", report["text"])
+        self.assertEqual(self.count(), 0)
+
+    async def test_missing_receipt_blocks_old_buttons_and_already_queued_approvals(self):
+        self.illustrated_report()
+        report = await self.send("/raport", ADMIN)
+        key = reports.latest(self.inbox).key
+        self.store.set("mobile_receipts", None)
+        reply = await self.send(uid=ADMIN, callback=button(report, "Aprobă"))
+        self.assertIn("Lipsesc capturi", reply["text"])
+        self.store.enqueue("publish", "admin", "approve", {"key": key}, name="decision:" + key)
+        await self.pump()
+        self.site.request.assert_not_called()
+        self.assertFalse(self.store.jobs("WHERE lane IN ('publish','seo')"))
+        self.assertFalse(self.store.get("reviewed"))
+
+    async def test_every_page_needs_a_receipt_even_if_two_images_are_identical(self):
+        image = self.illustrated_report()
+        path = self.inbox / "weekly-2026-12-15.md.json"
+        ref = json.loads(path.read_bytes())
+        ref["pages"]["index.html"] = dict(ref["pages"]["ghid-nou.html"], sha256="d"*64)
+        path.write_text(json.dumps(ref))
+        report = await self.send("/raport", ADMIN)
+        self.assertEqual([msg["photo"] for msg in self.phone.sent[:-1]], [image.read_bytes()]*2)
+        receipt = self.store.get("mobile_receipts")
+        del receipt["sent"]["index.html"]
+        self.store.set("mobile_receipts", receipt)
+        await self.send(uid=ADMIN, callback=button(report, "Aprobă"))
+        self.site.request.assert_not_called()
+        report = await self.send("/raport", ADMIN)
+        self.site.request.return_value = "reviewed"
+        with patch("gazda.seo.submit", return_value="accepted") as submit:
+            await self.send(uid=ADMIN, callback=button(report, "Aprobă"))
+            await self.send(uid=ADMIN, callback=button(report, "Aprobă"))
+            self.time += 30
+            await self.pump()
+            self.assertCountEqual([c.args for c in submit.call_args_list],
+                                  [("ghid-nou.html", "c"*64), ("index.html", "d"*64)])
+        self.site.request.assert_called_once()
+
+    async def test_photo_rejected_by_telegram_is_sent_as_an_intact_document(self):
+        image = self.illustrated_report()
+        call = self.phone.call
+        def refuse_photo(method, **params):
+            if method == "sendPhoto":
+                raise TelegramError("Invalid dimensions", code=400)
+            return call(method, **params)
+        with patch.object(self.phone, "call", side_effect=refuse_photo):
+            report = await self.send("/raport", ADMIN)
+        self.assertEqual(self.phone.sent[-2]["document"], image.read_bytes())
+        self.assertTrue(button(report, "Aprobă"))
+
+    async def test_long_report_keeps_all_content_and_one_set_of_buttons(self):
+        body = "Săptămâna aceasta\n" + "🎱🌿" * 2300 + "\n   Final de raport."
+        self.report(body)
+        last = await self.send("/raport", ADMIN)
+        self.assertIn(body, "".join(msg["text"] for msg in self.phone.sent))
+        self.assertTrue(all(len(msg["text"].encode("utf-16-le")) <= 8192 for msg in self.phone.sent))
+        self.assertFalse(any(inline(msg) for msg in self.phone.sent[:-1]))
+        self.assertTrue(button(last, "Aprobă"))
+
+    async def test_deploy_timeout_finishes_without_affecting_other_queues(self):
+        self.store.enqueue("seo", "admin", "index", {"page": "index.html", "sha256": "e"*64})
+        with patch("gazda.seo.submit", return_value="deploy") as submit:
+            for delay in (0, 30, 60, 120, 240, 480, 600, 900):
+                self.time += delay
+                await self.pump()
+        self.assertEqual(submit.call_count, 8)
+        self.assertFalse(self.store.jobs("WHERE lane='seo'"))
+        self.assertIn("Nu am anunțat IndexNow", self.phone.sent[-1]["text"])
+        self.assertEqual(self.phone.sent[-1]["chat_id"], ADMIN)
+
     async def test_reports_wait_while_admin_is_testing(self):
         await self.send("/test_mama", ADMIN)
         self.report()

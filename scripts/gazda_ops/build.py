@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OPS = Path(__file__).resolve().parent
 MODULES = ("__init__ __main__ admin assistant broker calendar_ro changes conversation effects "
-           "guard intake migrate photos publishing remote reports seeds service store telegram ui worker").split()
+           "guard intake migrate photos publishing remote reports seeds seo service store telegram ui worker").split()
 OPERATIONS = ("bootstrap.sh activate.sh rollback.sh preflight.py requirements-linux.lock codrut-gazda.service "
               "codrut-gazda-ai.socket codrut-gazda-ai@.service "
               "codrut-gazda-site.socket codrut-gazda-site@.service").split()
@@ -22,7 +22,7 @@ def files():
     for name in OPERATIONS:
         yield OPS / name
     for name in ("sync_site_facts.py", "verify-site.mjs", "verify-analytics.cjs", "verify-attribution.cjs",
-                 "vps/editorial.py", "vps/verify.sh", "vps/weekly.sh"):
+                 "seo-mobile.cjs", "vps/editorial.py", "vps/verify.sh", "vps/weekly.sh"):
         yield ROOT / "scripts" / name
     for name in PICTURES:
         yield ROOT / "img" / (name + "-720.webp")

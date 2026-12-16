@@ -6,7 +6,7 @@ import socket
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import ui
+from . import seo, ui
 
 
 @dataclass(frozen=True)
@@ -20,6 +20,10 @@ class Report:
         material = json.dumps([self.day, self.body, self.ref], sort_keys=True).encode()
         return hashlib.sha256(material).hexdigest()[:32]
 
+    @property
+    def previews(self):
+        return {name: entry["preview"] for name, entry in (self.ref or {}).get("pages", {}).items()}
+
     def messages(self):
         text = f"Raport SEO · {self.day}\n\n{self.body.strip()}"
         markup = None
@@ -29,7 +33,33 @@ class Report:
                                         ("Respinge", "reject:" + self.key)])
         parts = [ui.message(part) for part in ui.chunks(text)]
         parts[-1]["markup"] = markup
-        return parts
+        images = [ui.message("Previzualizare mobilă · " + seo.url(name), page=name, preview=digest,
+                             review=self.key) for name, digest in self.previews.items()]
+        if images:
+            parts[-1]["requires"] = self.previews
+            parts[-1]["review"] = self.key
+        return images + parts
+
+
+def delivered(store, review, required):
+    if not required:
+        return True
+    receipts = store.get("mobile_receipts", {})
+    sent = receipts.get("sent")
+    return (receipts.get("review") == review and isinstance(sent, dict) and isinstance(required, dict)
+            and all(sent.get(name) == digest for name, digest in required.items()))
+
+
+def preview(folder, digest):
+    if not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ValueError("Invalid preview reference")
+    path = folder / ("mobile-" + digest + ".jpg")
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 6 * 1024 * 1024:
+        raise ValueError("Missing preview")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("Preview mismatch")
+    return data
 
 
 def latest(folder: Path):
@@ -45,14 +75,17 @@ def latest(folder: Path):
         return None
     ref = None
     sidecar = path.with_suffix(".md.json")
-    if sidecar.is_file() and not sidecar.is_symlink() and sidecar.stat().st_size < 4096:
+    if sidecar.is_file() and not sidecar.is_symlink() and sidecar.stat().st_size <= 64_000:
         try:
             candidate = json.loads(sidecar.read_bytes())
-            if (candidate["branch"] == "auto/seo-" + day
+            if (isinstance(candidate, dict) and seo.valid_pages(candidate.get("pages", {}))
+                    and candidate["branch"] == "auto/seo-" + day
                     and candidate["report"] == hashlib.sha256(raw).hexdigest()
                     and type(candidate["number"]) is int and candidate["number"] > 0
                     and all(re.fullmatch(r"[a-f0-9]{40}", candidate[k]) for k in ("base", "sha"))):
                 ref = {k: candidate[k] for k in ("branch", "report", "number", "sha", "base")}
+                if candidate.get("pages"):
+                    ref["pages"] = candidate["pages"]
         except (OSError, ValueError, KeyError, TypeError):
             pass
     return Report(day, raw.decode(), ref)

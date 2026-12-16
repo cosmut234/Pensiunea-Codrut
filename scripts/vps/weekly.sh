@@ -10,6 +10,7 @@ python=$base/setup/venv/bin/python
 cd "$base"
 mode=${MODE:-preview}
 [[ "$mode" == preview || "$mode" == publish ]]
+export MODE="$mode"
 # Both units open the same stable inode, even if a runtime directory is removed.
 exec 9</var/lib/codrut-seo
 if [[ "$mode" == publish ]]; then
@@ -53,10 +54,13 @@ job packet | author bash -c '
 ' -- "$app"
 author cat /var/lib/codrut-author/proposal.json | job apply
 echo "Checking isolated copy without external network access"
+pages=$(job pages)
+targets=()
+if [[ -n "$pages" && "$mode" == publish ]]; then mapfile -t targets <<<"$pages"; fi
 seo bash -c 'cd "$HOME/site"; tar -cf - -- *.html *.js *.css *.txt sitemap.xml _redirects img fonts vendor scripts package*.json' |
-  unshare -n bash -c 'ip link set lo up; exec runuser -u codrut-check -- bash "$1/verify.sh"' -- "$app"
+  unshare -n bash -c 'ip link set lo up; exec runuser -u codrut-check -- bash "$@"' -- "$app/verify.sh" "${targets[@]}" |
+  job previews
 if [[ "$mode" == publish ]]; then
-  export MODE=publish
   job publish < /etc/codrut-seo/github.token
 else
   job publish < /dev/null

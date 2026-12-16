@@ -69,6 +69,8 @@ async def handle(app, job):
                 app.out("admin", ui.message("Propunerea nu mai este actuală. Deschide ultimul raport."))
             elif store.get("reviewed") == key or store.by_id("decision:" + key):
                 app.out("admin", ui.message("Această decizie a fost deja înregistrată."))
+            elif kind == "approve" and not reports.delivered(store, key, report.previews):
+                app.out("admin", ui.message("Lipsesc capturi. Redeschide raportul înainte de aprobare."))
             else:
                 store.enqueue("publish", "admin", kind, {"key": key}, name="decision:" + key)
         elif kind == "analysis":

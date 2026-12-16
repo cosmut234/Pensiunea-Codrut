@@ -1,6 +1,8 @@
 #!/bin/bash
 # Run as a separate user in a network namespace with loopback only.
 set -euo pipefail
+# Only the screenshot manifest can cross back to the editorial process.
+exec 3>&1 1>&2
 base=/opt/codrut-seo/setup
 export PATH="/opt/codrut-seo/bin:$PATH" NODE_PATH="$base/node_modules"
 export PLAYWRIGHT_BROWSERS_PATH="$base/browser"
@@ -24,6 +26,11 @@ if [[ -n "${CODRUT_VERIFIERS:-}" ]]; then
   node "$CODRUT_VERIFIERS/verify-site.mjs" "$work"
   node "$CODRUT_VERIFIERS/verify-analytics.cjs" "$work"
   node "$CODRUT_VERIFIERS/verify-attribution.cjs" "$work"
+  if (( $# )); then
+    node "$CODRUT_VERIFIERS/seo-mobile.cjs" "$work" "$@" >&3
+  else
+    echo '{}' >&3
+  fi
   exit 0
 fi
 # The project uses Edge on Windows. The VPS has the Playwright Chromium headless shell.
@@ -37,3 +44,8 @@ npm run build:css
 npm test
 node scripts/verify-analytics.cjs
 node scripts/verify-attribution.cjs
+if (( $# )); then
+  node "$(dirname "$0")/seo-mobile.cjs" "$work" "$@" >&3
+else
+  echo '{}' >&3
+fi

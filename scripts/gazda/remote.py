@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 
 import requests
 
+from . import seo
+
 REPO = "cosmut234/Pensiunea-Codrut"
 API = f"https://api.github.com/repos/{REPO}/"
 PUBLIC = re.compile(r"(?:[a-z0-9-]+\.html|llms\.txt|site\.js)")
@@ -193,6 +195,32 @@ class GitHub(requests.Session):
         self.finish(pr["number"], branch, base, sha, tree, True)
 
 
+def _check_file(github, sha, path, digest):
+    item = github.api("GET", f"contents/{path}?ref={sha}")
+    _require(item["type"] == "file" and item["encoding"] == "base64"
+             and hashlib.sha256(base64.b64decode(item["content"])).hexdigest() == digest)
+
+
+def _check_pages(github, sha, report, pages):
+    """Compare the mobile review with the single, immutable commit before merging."""
+    _require(seo.valid_pages(pages))
+    commit = github.api("GET", f"commits/{sha}?per_page=100")
+    files = commit.get("files")
+    # Fail closed on a possibly paginated response rather than omit a page.
+    _require(commit.get("sha") == sha and isinstance(files, list) and 0 < len(files) < 100)
+    changed = set()
+    for entry in files:
+        _require(entry.get("status") in ("added", "modified"))
+        name = entry.get("filename")
+        if name in (report, "llms.txt", "_redirects", "sitemap.xml"):
+            continue
+        _require(name in pages)
+        changed.add(name)
+    _require(changed == set(pages))
+    for name in sorted(changed):
+        _check_file(github, sha, name, pages[name]["sha256"])
+
+
 def decide(ref: dict, approve: bool) -> None:
     """Only weekly proposals whose report is exactly the one presented to the administrator."""
     _require(type(approve) is bool and isinstance(ref, dict) and isinstance(ref.get("branch"), str))
@@ -205,7 +233,9 @@ def decide(ref: dict, approve: bool) -> None:
     sha, base, number = _sha(ref.get("sha")), _sha(ref.get("base")), _number(ref.get("number"))
     _require(sha != base and isinstance(ref.get("report"), str) and re.fullmatch(r"[a-f0-9]{64}", ref["report"]))
     with GitHub() as github:
-        report = github.api("GET", f"contents/reports/weekly-{day}.md?ref={sha}")
-        _require(report["type"] == "file" and report["encoding"] == "base64"
-                 and hashlib.sha256(base64.b64decode(report["content"])).hexdigest() == ref["report"])
-        github.finish(number, branch, base, sha, github.commit(sha, [base]), approve)
+        report = f"reports/weekly-{day}.md"
+        _check_file(github, sha, report, ref["report"])
+        tree = github.commit(sha, [base])
+        if approve:
+            _check_pages(github, sha, report, ref.get("pages", {}))
+        github.finish(number, branch, base, sha, tree, approve)

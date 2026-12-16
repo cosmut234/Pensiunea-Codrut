@@ -26,12 +26,22 @@ Conversațiile private sunt asociate după identitatea expeditorului și a chatu
 
 ## Date, confidențialitate și limite
 
+- La o postare în lucru, gazda poate spune prin text sau voce ce ar schimba. Modelul primește ultima variantă, observațiile recente și descrierile fotografiilor acceptate pentru acea postare. Butoanele „Mai scurt” și „Altă variantă” reiau schița de sub care au fost apăsate. „Am postat” închide toate variantele ei. Publicarea efectivă rămâne la gazdă.
+- Mesajele redirecționate și capturile intră în fluxul privat. O cerere pentru alt turist începe fără conversația precedentă. Disponibilitatea se verifică în caiet. Modificările fișei comerciale cer acordul gazdei pe butonul dedicat.
 - Fișierele private de configurare se află în `/etc/codrut-seo/`. Păstrează `chat.env`, `notify.env`, `telegram.token` și `github.token` în afara pachetului. Cele două credențiale sunt livrate prin systemd proceselor corespunzătoare. Profilul ChatGPT se află în `/var/lib/codrut-author/.codex-gazda`.
 - Baza `/var/lib/codrut-gazda/gazda.sqlite` include poziția în fluxul Telegram, asocierea gazdei, starea meniului, preferințele, mementourile, operațiile în curs și fotografiile acceptate. SQLite folosește WAL. Baza și copiile sale sunt private.
 - Gazda poate trimite fotografii sau documente JPEG/PNG de cel mult 2 MB pe imagine, în albume Telegram de cel mult 10 cadre. Din fotografiile Telegram se selectează cea mai mare variantă eligibilă. Albumul păstrează variantele acceptate fără expirare automată. Tratarea unui album mixt cu capturi este privată.
 - Fotografiile și capturile ajung la modelul de analiză. Codex primește în directorul temporar numai imaginile cererii și schema răspunsului. Transcrierea trimite înregistrarea la Groq. Piper și FFmpeg fac citirea în română local pe server. Ascunde datele de identificare ale turiștilor înainte de trimitere. Clasificarea automată a imaginilor poate greși.
 - Istoricul scurt și schițele pentru turiști expiră după 12 ore, răspunsurile de ascultat după o zi, ideile și schițele de postare după două zile. Referințele Telegram pentru o nouă încercare expiră după 30 de minute. O coadă restantă poate păstra date până la livrare. Expirările locale nu șterg mesajele din Telegram.
 - Procesarea unei intrări și scrierea răspunsurilor sunt tranzacționale. O întrerupere după acceptarea mesajului de către Telegram, înaintea confirmării în SQLite, poate duce la o livrare repetată. GitHub și disponibilitatea publică a paginilor sunt verificate separat. Verificarea domeniului public nu măsoară indexarea în Google.
+
+## Verificarea unui PR SEO după următoarea instalare
+
+În modul de publicare, Playwright deschide copia izolată a fiecărei pagini HTML schimbate, la 390 × 844 px. Captura JPEG include pagina întreagă. Raportul păstrează suma SHA-256 a fotografiei și a fișierului HTML deschis în browser. O schimbare a paginii în timpul verificării oprește pregătirea PR-ului.
+
+Administratorul primește capturile înaintea raportului și a butoanelor de decizie. Paginile prea lungi pentru o fotografie Telegram ajung ca document JPEG. Dacă o captură lipsește, redeschide raportul cu `/raport`. Aprobarea cere confirmarea livrării fiecărei imagini și potrivirea tuturor paginilor cu versiunea din GitHub. Un raport fără modificări HTML se poate aproba fără capturi.
+
+După integrare, verificarea fiecărui URL începe după 30 de secunde și se poate relua după repornire. Botul trimite URL-ul canonic la IndexNow doar când răspunsul public este HTTP 200, conținutul corespunde versiunii aprobate și cheia de la `/indexnow.txt` este validă. Dacă pagina întârzie, după aproximativ 41 de minute administratorul primește rezultatul. Confirmarea IndexNow indică primirea cererii. Indexarea efectivă depinde de motorul de căutare.
 
 ## Verificare și instalare
 
@@ -43,6 +53,7 @@ Pentru testele locale pe Windows folosește un mediu Python cu pachetele din [re
 .\.venv-check\Scripts\python.exe -B -m unittest discover -s scripts -p "test_*.py"
 node scripts/verify-site.mjs
 $env:NODE_PATH = Join-Path $env:LOCALAPPDATA 'CodrutWeeklySEO\node_modules'
+node --test scripts/test-seo-mobile.cjs
 .\.venv-check\Scripts\python.exe -B scripts/qa_gazda_browser.py
 .\.venv-check\Scripts\python.exe -B scripts/gazda_ops/build.py "$env:LOCALAPPDATA\CodrutGazda\releases"
 ```

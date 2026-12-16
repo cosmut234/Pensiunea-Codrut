@@ -204,11 +204,11 @@ class Telegram:
                 raise ValueError("Invalid Telegram polling timeout.")
             timeout = (_TIMEOUT[0], max(_TIMEOUT[1], poll + 5))
 
-        field = {"sendphoto": "photo", "sendvoice": "voice"}.get(name)
+        field = {"sendphoto": "photo", "sendvoice": "voice", "senddocument": "document"}.get(name)
         upload = params.get(field) if field else None
         try:
             if isinstance(upload, bytes):
-                media = _image_format(upload) if field == "photo" else _voice_format(upload)
+                media = _voice_format(upload) if field == "voice" else _image_format(upload)
                 if media is None:
                     raise ValueError("Invalid Telegram upload format.")
                 extension, mime = media
