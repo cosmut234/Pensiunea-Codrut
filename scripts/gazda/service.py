@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import admin, effects, intake, reports, ui
 from .assistant import AssistantError
-from .calendar_ro import daytime, next_daytime, next_ping
+from .calendar_ro import daytime, next_daytime
 from .conversation import Conversation, trim
 from .store import token
 from .telegram import TelegramError

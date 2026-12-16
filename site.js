@@ -7,72 +7,57 @@ document.documentElement.classList.add("js");
   const menuButton = document.querySelector("[data-menu-toggle]");
   const mobileMenu = document.querySelector("[data-mobile-menu]");
   const isEnglish = document.documentElement.lang.toLowerCase().startsWith("en");
-  const menuLabels = isEnglish
-    ? { open: "Open menu", close: "Close menu" }
-    : { open: "Deschide meniul", close: "Închide meniul" };
-
-  const updateHeader = () => {
-    if (!header) return;
-    header.classList.toggle("is-scrolled", document.body.matches(".article-page, .guide-page, .commercial-page") || window.scrollY > 24);
-  };
-
-  const closeMenu = (restoreFocus = false) => {
-    if (!menuButton || !mobileMenu || !header) return;
-    const wasOpen = menuButton.getAttribute("aria-expanded") === "true";
-    menuButton.setAttribute("aria-expanded", "false");
-    menuButton.setAttribute("aria-label", menuLabels.open);
-    mobileMenu.hidden = true;
-    header.classList.remove("is-open");
-    document.body.classList.remove("menu-open");
-    if (restoreFocus && wasOpen) menuButton.focus({ preventScroll: true });
-  };
+  if (header && document.body.matches(".article-page, .guide-page, .commercial-page")) {
+    header.classList.add("is-scrolled");
+  } else if (header) {
+    const updateHeader = () => header.classList.toggle("is-scrolled", window.scrollY > 24);
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    updateHeader();
+  }
 
   if (menuButton && mobileMenu && header) {
-    menuButton.addEventListener("click", () => {
-      const shouldOpen = menuButton.getAttribute("aria-expanded") !== "true";
-      menuButton.setAttribute("aria-expanded", String(shouldOpen));
-      menuButton.setAttribute("aria-label", shouldOpen ? menuLabels.close : menuLabels.open);
-      mobileMenu.hidden = !shouldOpen;
-      header.classList.toggle("is-open", shouldOpen);
-      document.body.classList.toggle("menu-open", shouldOpen);
-      if (shouldOpen) mobileMenu.querySelector("a, button")?.focus();
-    });
+    const labels = isEnglish
+      ? { open: "Open menu", close: "Close menu" }
+      : { open: "Deschide meniul", close: "Închide meniul" };
+    const setMenu = (open, restoreFocus = false) => {
+      menuButton.setAttribute("aria-expanded", String(open));
+      menuButton.setAttribute("aria-label", open ? labels.close : labels.open);
+      mobileMenu.hidden = !open;
+      header.classList.toggle("is-open", open);
+      document.body.classList.toggle("menu-open", open);
+      if (open) mobileMenu.querySelector("a, button")?.focus();
+      else if (restoreFocus) menuButton.focus({ preventScroll: true });
+    };
 
-    mobileMenu.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => closeMenu(true));
-    });
+    menuButton.addEventListener("click", () => setMenu(mobileMenu.hidden));
     document.addEventListener("click", (event) => {
-      if (!mobileMenu.hidden && !mobileMenu.contains(event.target) && !menuButton.contains(event.target)) {
-        closeMenu();
+      if (mobileMenu.hidden || menuButton.contains(event.target)) return;
+      if (!mobileMenu.contains(event.target)) setMenu(false);
+      else if (event.target instanceof Element && event.target.closest("a")) setMenu(false, true);
+    });
+    window.addEventListener("resize", () => {
+      if (!mobileMenu.hidden && window.innerWidth > 960) setMenu(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (mobileMenu.hidden) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenu(false, true);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const links = mobileMenu.querySelectorAll("a[href], button:not([disabled])");
+      const last = links[links.length - 1] || menuButton;
+      if (event.shiftKey && document.activeElement === menuButton) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        menuButton.focus();
       }
     });
   }
-
-  window.addEventListener("scroll", updateHeader, { passive: true });
-  window.addEventListener("resize", () => {
-    if (window.innerWidth > 960) closeMenu();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (!menuButton || !mobileMenu || mobileMenu.hidden) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeMenu(true);
-      return;
-    }
-    if (event.key !== "Tab") return;
-
-    const focusable = [menuButton, ...mobileMenu.querySelectorAll("a[href], button:not([disabled])")];
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  });
-  updateHeader();
 
   const heroBooking = document.querySelector(".home-v2 .hero [data-booking]");
   const mobileActions = document.querySelector(".mobile-actions");
@@ -248,7 +233,7 @@ document.documentElement.classList.add("js");
   };
 
   const guideBody = document.querySelector(".guide-page:not(.privacy-page) .guide-body");
-  const stayDestinations = new Map([
+  const stayDestinations = guideBody && new Map([
     ["/#camere", "rooms"],
     ["/tarife-cazare-moieciu", "rates"],
     ["/cazare-familii-moieciu", "family"],
@@ -271,31 +256,8 @@ document.documentElement.classList.add("js");
   });
 
   const wholeMinimumNights = 2;
-  const bookingCopy = isEnglish ? {
-    title: "Check availability", intro: "Send your dates on WhatsApp. Your host will confirm availability and the total price.",
-    close: "Close", arrival: "Check-in", departure: "Check-out", adults: "Adults", children: "Children",
-    stay: "Accommodation", unsure: "I haven’t decided yet", double: "Double room", family: "Family room",
-    whole: "Whole guesthouse", wholeNote: `Whole guesthouse bookings require at least ${wholeMinimumNights} ${wholeMinimumNights === 1 ? "night" : "nights"}.`,
-    earliest: "Earliest check-out",
-    hotTub: "I’m interested in the hot tub", submit: "Continue to WhatsApp",
-    greeting: "Hello! I’d like to check availability at Pensiunea Codruț.",
-    hotTubMessage: "Please also let me know the availability and price of the hot tub.",
-  } : {
-    title: "Verifică disponibilitatea", intro: "Trimite perioada pe WhatsApp. Gazda îți confirmă locurile și prețul total.",
-    close: "Închide", arrival: "Sosire", departure: "Plecare", adults: "Adulți", children: "Copii",
-    stay: "Tipul de cazare", unsure: "Încă nu m-am hotărât", double: "Cameră dublă", family: "Cameră de familie",
-    whole: "Pensiunea întreagă", wholeNote: `Pentru pensiunea întreagă, sejurul minim este de ${wholeMinimumNights} ${wholeMinimumNights === 1 ? "noapte" : "nopți"}.`,
-    earliest: "Prima zi posibilă pentru plecare",
-    hotTub: "Mă interesează și ciubărul", submit: "Continuă pe WhatsApp",
-    greeting: "Bună ziua! Aș dori să verific disponibilitatea la Pensiunea Codruț.",
-    hotTubMessage: "Mă interesează și ciubărul. Îmi puteți spune dacă este disponibil și cât costă?",
-  };
-
   const dateValue = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map(part => String(part).padStart(2, "0")).join("-");
-  const dateFormatter = new Intl.DateTimeFormat(isEnglish ? "en-GB" : "ro-RO", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  });
 
   const afterNights = (first, nights) => {
     const date = new Date(`${first}T12:00:00`);
@@ -339,8 +301,29 @@ document.documentElement.classList.add("js");
   let bookingOpener;
   let prepareBooking;
   const openBooking = (link) => {
-    const copy = bookingCopy;
     if (!bookingDialog) {
+      const copy = isEnglish ? {
+        title: "Check availability", intro: "Send your dates on WhatsApp. Your host will confirm availability and the total price.",
+        close: "Close", arrival: "Check-in", departure: "Check-out", adults: "Adults", children: "Children",
+        stay: "Accommodation", unsure: "I haven’t decided yet", double: "Double room", family: "Family room",
+        whole: "Whole guesthouse", wholeNote: `Whole guesthouse bookings require at least ${wholeMinimumNights} ${wholeMinimumNights === 1 ? "night" : "nights"}.`,
+        earliest: "Earliest check-out",
+        hotTub: "I’m interested in the hot tub", submit: "Continue to WhatsApp",
+        greeting: "Hello! I’d like to check availability at Pensiunea Codruț.",
+        hotTubMessage: "Please also let me know the availability and price of the hot tub.",
+      } : {
+        title: "Verifică disponibilitatea", intro: "Trimite perioada pe WhatsApp. Gazda îți confirmă locurile și prețul total.",
+        close: "Închide", arrival: "Sosire", departure: "Plecare", adults: "Adulți", children: "Copii",
+        stay: "Tipul de cazare", unsure: "Încă nu m-am hotărât", double: "Cameră dublă", family: "Cameră de familie",
+        whole: "Pensiunea întreagă", wholeNote: `Pentru pensiunea întreagă, sejurul minim este de ${wholeMinimumNights} ${wholeMinimumNights === 1 ? "noapte" : "nopți"}.`,
+        earliest: "Prima zi posibilă pentru plecare",
+        hotTub: "Mă interesează și ciubărul", submit: "Continuă pe WhatsApp",
+        greeting: "Bună ziua! Aș dori să verific disponibilitatea la Pensiunea Codruț.",
+        hotTubMessage: "Mă interesează și ciubărul. Îmi puteți spune dacă este disponibil și cât costă?",
+      };
+      const dateFormatter = new Intl.DateTimeFormat(isEnglish ? "en-GB" : "ro-RO", {
+        day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+      });
       bookingDialog = document.createElement("dialog");
       bookingDialog.className = "booking-dialog";
       bookingDialog.setAttribute("aria-labelledby", "booking-title");

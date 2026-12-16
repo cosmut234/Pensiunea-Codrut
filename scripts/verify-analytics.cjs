@@ -237,8 +237,17 @@ async function checkMobileBookingAndGallery(context, base, minimum) {
   assert(await bar.isHidden(), 'The hero already offers a booking action');
   const menu = page.locator('[data-menu-toggle]');
   await menu.click();
-  assert(await page.locator('[data-mobile-menu]').isVisible());
+  const mobileMenu = page.locator('[data-mobile-menu]');
+  assert(await mobileMenu.isVisible());
+  assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+  await menu.focus();
+  await page.keyboard.press('Shift+Tab');
+  assert(await mobileMenu.locator('a[href], button:not([disabled])').last().evaluate(last => last === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await menu.evaluate(button => button === document.activeElement));
   await page.keyboard.press('Escape');
+  assert(await mobileMenu.isHidden());
+  assert.equal(await menu.getAttribute('aria-expanded'), 'false');
   assert(await menu.evaluate(button => button === document.activeElement));
 
   for (const id of ['double', 'family', 'whole']) {

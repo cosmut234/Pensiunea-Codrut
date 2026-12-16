@@ -19,6 +19,16 @@ function Invoke-WeeklyCommand {
     if ($LASTEXITCODE -ne 0) { throw "$Program failed ($LASTEXITCODE)" }
 }
 
+function Copy-WeeklyTrendsCache {
+    param([string]$From, [string]$To)
+    foreach ($file in 'trends_cache.json','trending_now_ro.json') {
+        $source = Join-Path $From "data\$file"
+        if (Test-Path -LiteralPath $source -PathType Leaf) {
+            Copy-Item -LiteralPath $source -Destination (Join-Path $To "data\$file")
+        }
+    }
+}
+
 Push-Location $root
 try {
     $locked = $lock.WaitOne(0)
@@ -36,22 +46,18 @@ try {
         }
         Write-Host "Review directory: $run"
         Set-Location -LiteralPath $run
+        # A fresh clone lacks the ignored facts and the editorial output directory.
+        Invoke-WeeklyCommand git check-ignore -q data/pensiune_facts.json
+        New-Item -ItemType Directory -Path .\data, .\reports -Force | Out-Null
+        Copy-Item -LiteralPath "$root\data\pensiune_facts.json" -Destination .\data
         Get-ChildItem -Path "$root\data\trends_manual*.csv" -File | Copy-Item -Destination .\data
-        foreach ($file in 'trends_cache.json','trending_now_ro.json') {
-            if (Test-Path -LiteralPath "$root\data\$file") {
-                Copy-Item -LiteralPath "$root\data\$file" -Destination .\data
-            }
-        }
+        Copy-WeeklyTrendsCache -From $root -To $run
     }
     Invoke-WeeklyCommand $python -m pip install -q -r requirements.txt
     Invoke-WeeklyCommand $python -m unittest discover -s scripts -p 'test_weekly*.py'
     Invoke-WeeklyCommand $python scripts/collect_data.py
     if ($CollectOnly) { return }
-    foreach ($file in 'trends_cache.json','trending_now_ro.json') {
-        if (Test-Path -LiteralPath ".\data\$file" -PathType Leaf) {
-            Copy-Item -LiteralPath ".\data\$file" -Destination "$root\data\$file"
-        }
-    }
+    Copy-WeeklyTrendsCache -From $run -To $root
     $day = (Get-Content data/weekly_snapshot.json -Raw -Encoding UTF8 | ConvertFrom-Json).date
     $branch = "auto/seo-$day"
     if ($Publish -and (Invoke-WeeklyCommand git ls-remote origin "refs/heads/$branch")) {
@@ -75,6 +81,7 @@ try {
     Invoke-WeeklyCommand npm.cmd ci
     Invoke-WeeklyCommand npm.cmd run build:css
     Invoke-WeeklyCommand npm.cmd test
+    Invoke-WeeklyCommand node --test scripts/test-repository.mjs
     Invoke-WeeklyCommand npm.cmd install --prefix $tools --no-save playwright@1.66.0
     $env:NODE_PATH = Join-Path $tools 'node_modules'
     Invoke-WeeklyCommand node scripts/verify-analytics.cjs

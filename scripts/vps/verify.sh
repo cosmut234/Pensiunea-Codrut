@@ -19,33 +19,28 @@ cmp package.json /opt/codrut-seo/deps/package.json
 cmp package-lock.json /opt/codrut-seo/deps/package-lock.json
 ln -s "$base/build/node_modules" node_modules
 mkdir -p dist
+npm run build:css
 if [[ -n "${CODRUT_VERIFIERS:-}" ]]; then
-  # Use a single trusted suite for old and current public snapshots. Only
-  # public page content enters this network-isolated working directory.
-  npm run build:css
+  # The installed verifiers receive a public snapshot. Never run its own scripts here.
   node "$CODRUT_VERIFIERS/verify-site.mjs" "$work"
   node "$CODRUT_VERIFIERS/verify-analytics.cjs" "$work"
   node "$CODRUT_VERIFIERS/verify-attribution.cjs" "$work"
-  if (( $# )); then
-    node "$CODRUT_VERIFIERS/seo-mobile.cjs" "$work" "$@" >&3
-  else
-    echo '{}' >&3
+  mobile="$CODRUT_VERIFIERS/seo-mobile.cjs"
+else
+  # The project uses Edge on Windows. The VPS has the Playwright Chromium headless shell.
+  sed -i "s/channel: 'msedge', //g" scripts/verify-analytics.cjs scripts/verify-attribution.cjs
+  # Keep checking new pages on older master revisions with a static page list.
+  if ! grep -q 'readdirSync(root)' scripts/verify-site.mjs; then
+    sed -i '1i import { readdirSync } from "node:fs";' scripts/verify-site.mjs
+    sed -i '/^const errors =/i for (const f of readdirSync(root)) if (f.endsWith(".html") \&\& !f.startsWith("vedere-") \&\& !pages.includes(f)) pages.push(f);' scripts/verify-site.mjs
   fi
-  exit 0
+  npm test
+  node scripts/verify-analytics.cjs
+  node scripts/verify-attribution.cjs
+  mobile="$(dirname "$0")/seo-mobile.cjs"
 fi
-# The project uses Edge on Windows. The VPS has the Playwright Chromium headless shell.
-sed -i "s/channel: 'msedge', //g" scripts/verify-analytics.cjs scripts/verify-attribution.cjs
-# Keep checking new pages on older master revisions with a static page list.
-if ! grep -q 'readdirSync(root)' scripts/verify-site.mjs; then
-  sed -i '1i import { readdirSync } from "node:fs";' scripts/verify-site.mjs
-  sed -i '/^const errors =/i for (const f of readdirSync(root)) if (f.endsWith(".html") \&\& !f.startsWith("vedere-") \&\& !pages.includes(f)) pages.push(f);' scripts/verify-site.mjs
-fi
-npm run build:css
-npm test
-node scripts/verify-analytics.cjs
-node scripts/verify-attribution.cjs
 if (( $# )); then
-  node "$(dirname "$0")/seo-mobile.cjs" "$work" "$@" >&3
+  node "$mobile" "$work" "$@" >&3
 else
   echo '{}' >&3
 fi

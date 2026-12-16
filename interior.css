@@ -60,6 +60,8 @@ main :is(.commercial-hero, .guide-hero) h1 {
   line-height: 1.6;
 }
 .commercial-hero .hero-actions { margin-top: 1.65rem; }
+.commercial-hero .button--ghost { color: var(--forest-800); border-color: var(--forest-800); }
+.commercial-hero .button--ghost:hover { background: var(--forest-100); }
 .rate-note { margin: 1rem 0 0; max-width: 52ch; color: var(--quiet); font-size: .94rem; }
 
 /* The original photographs retain their aspect ratio wherever possible. */
@@ -80,7 +82,6 @@ main :is(.commercial-hero-media, .guide-hero figure, .commercial-gallery, .guide
   outline: 1px solid var(--rule);
   outline-offset: 3px;
 }
-.guide-hero figure img[width="1200"] { aspect-ratio: auto 1200 / 753; }
 .guide-hero figure img[width="1280"] { aspect-ratio: auto 1280 / 800; }
 main figcaption {
   margin-top: .9rem;
@@ -99,6 +100,7 @@ main figcaption {
   align-items: start;
 }
 .commercial-content-grid h2, .commercial-faq h2 { margin-bottom: 1.5rem; }
+.commercial-faq > div > p { color: var(--muted); }
 .commercial-content-grid h2::before, .guide-body > .related-links h2::after {
   content: "";
   display: block;
@@ -127,28 +129,21 @@ main figcaption {
 .commercial-gallery figure:nth-child(3n + 2) { margin-top: 3rem; }
 .commercial-gallery figure:has(img[height="1733"]) { margin-top: 0; }
 .commercial-gallery figure img[height="1733"] { aspect-ratio: 4 / 5; }
-.commercial-gallery figure figcaption { font-size: 1.2rem; }
+.commercial-gallery figure figcaption { margin-top: 12px; color: var(--muted); font-size: 1.2rem; }
 .commercial-faq .text-link { color: var(--bronze); font-weight: 500; text-decoration: underline; }
 .commercial-faq .faq-list details { padding: 0; border-bottom: 1px solid var(--rule); }
 .commercial-faq .faq-list details:first-child { border-top: 1px solid var(--rule); }
 .commercial-faq .faq-list summary {
-  position: relative;
   padding: 1.25rem 2rem 1.25rem 0;
   font: 400 clamp(1.3rem, 1.9vw, 1.7rem)/1.25 var(--serif, Georgia, serif);
   color: var(--ink);
-  cursor: pointer;
-  list-style: none;
 }
-.commercial-faq .faq-list summary::-webkit-details-marker { display: none; }
 .commercial-faq .faq-list summary::after {
-  content: "+";
-  position: absolute;
   inset: 50% .25rem auto auto;
   transform: translateY(-50%);
   color: var(--bronze);
   font: 400 1.5rem/1 var(--sans, system-ui, sans-serif);
 }
-.commercial-faq .faq-list details[open] summary::after { content: "−"; }
 .commercial-faq .faq-list details p { padding-bottom: 1.5rem; }
 
 /* Let the first sentence breathe before the practical part of each guide. */
@@ -158,6 +153,8 @@ main figcaption {
   font-size: clamp(1rem, 1.15vw, 1.125rem);
   line-height: 1.75;
 }
+.guide-body > p { max-width: 70ch; }
+.guide-body code { overflow-wrap: anywhere; font-size: .9em; }
 .guide-page:not(.privacy-page) .guide-body > p:first-child {
   max-width: 48ch;
   margin: 0 auto;
@@ -245,6 +242,8 @@ main figcaption {
 .guide-section :is(ul, ol) { padding-inline-start: 1.4rem; }
 .guide-section li { margin-block: .65rem; }
 .guide-section li::marker { color: var(--bronze); }
+.guide-section a:not(.button) { color: var(--forest-800); text-decoration: underline; }
+.guide-section a:hover { color: var(--clay-dark); }
 .guide-body :is(p, li) > a:not(.button) {
   color: var(--pine, #203627);
   text-decoration: underline;
@@ -257,10 +256,7 @@ main figcaption {
 .guide-comparison h3 { margin-top: 0; }
 main .guide-figure { width: 100%; margin: 2.25rem auto; }
 .guide-section > .guide-figure:last-child { margin-bottom: 0; }
-.guide-body > .guide-figure { max-width: 54rem; margin-block: var(--chapter); }
 .guide-figure img { max-height: 34rem; }
-main .guide-figure img[height="1733"] { max-width: 25rem; margin-inline: auto; aspect-ratio: auto 3 / 4; }
-.guide-figure figcaption { text-align: center; }
 .guide-body > p:has(time) { margin-top: 2rem; color: var(--quiet); }
 .privacy-page .guide-body { max-width: 46rem; }
 .privacy-page .guide-hero h1 { font-size: clamp(2.25rem, 4.5vw, 4rem); }
@@ -336,6 +332,7 @@ main .conversion-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   gap: 1.65rem;
   text-align: center;
 }
@@ -343,7 +340,7 @@ main .conversion-panel {
 .conversion-panel > div:first-child { max-width: 48rem; }
 .conversion-panel h2 { margin: 0 0 1rem; }
 .conversion-panel p { margin: 0 auto; max-width: 60ch; color: inherit; }
-.conversion-panel .contact-actions { justify-content: center; }
+.conversion-panel .contact-actions { flex-shrink: 0; justify-content: center; }
 main :is(a, summary):focus-visible { scroll-margin-block-end: 6rem; }
 
 @media (hover: hover) {
@@ -381,6 +378,7 @@ main :is(a, summary):focus-visible { scroll-margin-block-end: 6rem; }
 }
 @media print {
   main, main .section--forest { background: white; color: black; }
+  .commercial-hero { color: var(--ink); }
   main .section, .guide-body, main :is(.commercial-hero, .guide-hero) { padding-block: 1rem; }
   main :is(h1, h2, h3) { break-after: avoid; }
   main figure, .feature-card, .faq-list details { break-inside: avoid; }

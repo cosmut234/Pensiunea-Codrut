@@ -122,6 +122,7 @@ jobs:
           npm ci
           npm run build:css
           npm test
+          node --test scripts/test-repository.mjs
           npm install --prefix "$RUNNER_TEMP/browser" --no-save playwright@1.66.0
           "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps msedge
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"

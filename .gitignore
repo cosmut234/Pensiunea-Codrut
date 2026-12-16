@@ -25,3 +25,20 @@ node_modules/
 __pycache__/
 *.py[cod]
 *.log
+.pytest_cache/
+.ruff_cache/
+/dist/
+/output/playwright/
+/playwright-report/
+/test-results/
+
+# Keep original artwork and campaign material outside the public site.
+/dosar-organic/
+/image-gen-*.png
+/* *.png
+*.bak
+*.orig
+*.rej
+*.tmp
+Thumbs.db
+.DS_Store

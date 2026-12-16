@@ -2,7 +2,6 @@
 import hashlib
 import io
 import json
-import re
 import tempfile
 import unittest
 from datetime import datetime

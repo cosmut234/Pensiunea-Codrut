@@ -10,7 +10,6 @@
 .home-v2 main h2 { font-size: clamp(3rem, 5.7vw, 5.8rem); line-height: .96; letter-spacing: -.042em; }
 .home-v2 main h3 { font-size: clamp(2.15rem, 3.2vw, 3.4rem); line-height: 1.04; }
 .overline { font: 600 .78rem/1.5 var(--sans); letter-spacing: .24em; text-transform: uppercase; margin-bottom: 20px; }
-.overline span { margin-inline: .5em; }
 .wave { position: relative; isolation: isolate; overflow: hidden; color: var(--paper); background: var(--pine); }
 .wave::after, .wave::before, .booking-end::before {
   content: "";
