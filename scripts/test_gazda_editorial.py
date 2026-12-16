@@ -247,6 +247,19 @@ class Editorial(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("petrecere", str(self.ai.calls))
         self.assertNotIn(FIRST, str(self.ai.calls))
 
+    async def test_a_new_guest_cannot_inherit_the_last_reply_even_if_misclassified(self):
+        self.ai.guest = "Verific în caiet pentru 12 mai."
+        await self.send("Ne interesează 12 mai.", forward_origin={"type": "user"})
+        self.ai.calls.clear()
+        self.ai.route = dict(kind="revise_guest")
+        self.ai.guest = "Bună ziua! Ce perioadă vă interesează?"
+        reply = await self.send("Alt turist, alte date. Reformulează pentru el.")
+        self.assertEqual(reply["text"], self.ai.guest)
+        self.assertEqual(self.ai.calls[-1][0], "guest")
+        self.assertNotIn("12 mai", str(self.ai.calls))
+        self.assertFalse(self.ai.calls[-1][1].get("previous"))
+        self.assertFalse(self.store.get("conversation:owner").get("history"))
+
     async def test_party_and_dates_pass_the_same_checks_at_delivery(self):
         self.ai.guest = ("O cameră dublă pentru doi adulți pornește de la 240 lei pe noapte. "
                          "Verific în caiet disponibilitatea pentru 20–22 decembrie.")
@@ -296,12 +309,19 @@ class Editorial(unittest.IsolatedAsyncioTestCase):
                       "Avem loc pentru voi.", "Este liberă o dublă.", "Mai este o cameră.",
                       "Sunt disponibile camere în weekend.", "Avem o cameră pentru weekend.",
                       "Vă putem găzdui în weekend.", "Am publicat pe Facebook.",
+                      "Confirmăm disponibilitatea pentru weekend.", "Weekendul acesta este liber!",
+                      "Camera dublă costă 999 pe noapte.", "Cazare de la 999.",
+                      "Camera dublă, 999/noapte.", "Am programat postarea pentru mâine.",
                       "Am schimbat tariful pe site.", "Pensiunea are douăzeci de camere.",
                       "Pensiune de cinci stele.",
                       "Dublă de la 125 lei.", "Dublă de la cinci sute de lei.", "Bună, Ion Ionescu!",
                       "Scrie la test@example.com", "Sunați la 0712 123 000."):
             with self.subTest(claim=claim), self.assertRaises(ValueError):
                 guard.checked(claim, self.app.facts("owner"), task="post")
+        for copy in ("Un weekend liber? 🎱 Cine joacă o partidă?",
+                     "În weekend avem timp liber pentru o revanșă. Scorul e 2:1.",
+                     "Rezervă direct și întreabă-ne despre disponibilitate. #Moieciu"):
+            self.assertEqual(guard.checked(copy, {}, task="post"), copy)
 
 
 if __name__ == "__main__":

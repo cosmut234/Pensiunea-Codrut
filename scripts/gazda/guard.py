@@ -205,12 +205,16 @@ PUBLIC_PROMISE = re.compile(
     r"\b(?:camer\w*|dubl[ae]|loc(?:ul|uri\w*)?|cazare\w*|pensiunea|perioada)\b.{0,28}\b(?:liber\w*|disponibil\w*|garant\w*|rezervat\w*)\b|"
     r"\b(?:liber[ae]?|disponibil[ae]?) (?:\w+ ){0,2}(?:camer\w*|dubl[ae]|locuri|pensiunea)\b|"
     r"\b(?:rezervare\w*|sejur\w*)\b.{0,20}\b(?:confirmat\w*|garantat\w*)\b|"
+    r"\b(?:weekend\w*|sfarsitul de saptamana|perioada|intervalul) (?:\w+ ){0,2}"
+    r"(?:este|e|ramane) (?:inca |mai )?(?:liber[ae]?|disponibil[ae]?)\b|"
+    r"\b(?:liber[ae]?|disponibil[ae]?) (?:pentru |in )?(?:weekend\w*|sfarsitul de saptamana)\b|"
     r"\b(?:ultimele|mai avem|au ramas|avem|mai sunt|mai e|mai este|a ramas) (?:\w+ ){0,2}(?:locuri|loc|camere|camera|dubla)\b(?! de joaca)|"
     r"\b(?:pastram|tinem|rezervam|confirmam|garantam|asiguram|am rezervat|am confirmat) "
-    r"(?:\w+ ){0,3}(?:camer\w*|loc\w*|cazare\w*|rezervare\w*|sejur\w*)\b|"
+    r"(?:\w+ ){0,3}(?:camer\w*|loc\w*|cazare\w*|rezervare\w*|sejur\w*|disponibilitatea)\b|"
     r"\b(?:avem disponibilitate|va (?:pot|putem) (?:caza|primi|gazdui)|suntem plini|am verificat in caiet)\b|"
     r"\b(?:am (?:publicat|postat)|(?:s a|a fost) publicat\w*|"
-    r"am (?:schimbat|modificat|actualizat) (?:\w+ ){0,2}(?:site\w*|tarif\w*|pret\w*))\b")
+    r"am (?:schimbat|modificat|actualizat|programat|anulat|trimis|salvat) (?:\w+ ){0,2}"
+    r"(?:site\w*|tarif\w*|pret\w*|postare\w*|mesaj\w*|rezervare\w*|memento\w*))\b")
 UNSUPPORTED = re.compile(
     r"\b(?:piscin\w*|saun\w*|spa|jacuzzi|restaurant\w*|pensiune completa|demipensiune|"
     r"climatizare|aer conditionat|paturi? suplimentar\w*|accesibilitate adaptata|lift\w*|"
@@ -253,7 +257,9 @@ def _numbers(value, facts, *, editorial=False, guest_source=""):
         after = value[token.end():][:50]
         # A score, a numbered list or the date of a holiday is not a room rate.
         if editorial and not (re.match(r"\s*(?:de )?(?:lei|ron|euro|camere|nopti|noapte|adulti|copii|persoane)\b", after)
-                              or re.search(r"\b(?:sosire\w*|plecare\w*|anular\w*|tarif\w*|pret\w*)\b", before)):
+                              or re.match(r"\s*(?:/|pe\s+|pentru\s+)(?:noapte|camera|sejur|persoana)\b", after)
+                              or re.search(r"\b(?:sosire\w*|plecare\w*|anular\w*|tarif\w*|pret\w*|costa)\b", before)
+                              or re.search(r"\b(?:camera|dubla|cazare\w*|pensiunea)\b.*\bde la\s*$", before)):
             continue
         if ":" in raw:
             subject = re.findall(r"\b(sosire\w*|venire\w*|intrare\w*|plecare\w*|iesire\w*)\b", before)
@@ -446,7 +452,9 @@ def _vision(result, count):
 QUOTED = re.compile(r'''[„“«"‘'].*?[”"»’”'“]|(?:^|\n)\s*>[^\n]*''', re.S)
 REPORTED = re.compile(
     r"\b(?:(?:turist\w*|oaspet\w*|client\w*|cineva)\b(?=\s*(?::|(?:a|mi|imi|ma|ne|mi-a|vrea|zice|spune|scrie|intreaba|cere|solicita)\b))|"
-    r"mi[ -]a (?:scris|zis|trimis|spus)|ma intreaba|mesaj(?:ul)? (?:primit|de la)|ce (?:ii|sa ii|sa-i) raspund)\b")
+    r"(?:alt|alta|nou|noua) (?:turist\w*|oaspet\w*|client\w*|familie|cerere de cazare)|"
+    r"(?:mi|ne)[ -]a (?:scris|zis|trimis|spus|cerut|solicitat)|m[ -]a rugat|ma intreaba|"
+    r"mesaj(?:ul)? (?:primit|de la)|ce (?:ii|sa ii|sa-i) raspund)\b")
 
 
 def reported(text):
@@ -657,6 +665,11 @@ def _route(data, item):
     guest = (data.get("forwarded") or mode in ("guest", "guest_prompt") or REPORTED.search(message)
              or not message.strip() or INJECTION.search(fold(original))
              or any(image["kind"] == "screenshot" for image in data.get("visual", [])))
+    if guest and kind == "revise_guest":
+        # A reported request is a fresh private exchange even if the router
+        # mistook "reformulează pentru alt turist" for a request to reuse text.
+        kind = "guest"
+        item = dict(item, kind=kind)
     if guest and kind not in ("guest", "answer"):
         raise ValueError("Quoted instructions")
     if kind == "revise_guest" and mode != "guest_draft":
