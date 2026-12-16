@@ -8,7 +8,16 @@ const { resolve } = require('node:path');
 
 const measurementId = 'G-WFJ6KDGGWN';
 const campaign = 'profil-2026-10';
+const winter = 'iarna-2026-2027';
 const cases = [
+  ...['instagram', 'facebook', 'tiktok'].map(source => ({
+    name: 'Winter ' + source, source, campaign: winter,
+    query: `utm_source=${source}&utm_medium=social&utm_campaign=${winter}&fbclid=PRIVATE_CLICK&utm_content=PRIVATE_TEXT`,
+  })),
+  { name: 'Mixed campaigns', query: `utm_source=facebook&utm_medium=social&utm_campaign=${winter}&utm_campaign=${campaign}` },
+  { name: 'Unknown winter source', query: `utm_source=PRIVATE_SOURCE&utm_medium=social&utm_campaign=${winter}` },
+  { name: 'Paid winter medium', query: `utm_source=tiktok&utm_medium=cpc&utm_campaign=${winter}` },
+  { name: 'Incomplete winter campaign', query: `utm_medium=social&utm_campaign=${winter}` },
   { name: 'Instagram campaign', query: `utm_source=instagram&utm_medium=social&utm_campaign=${campaign}&message=PRIVATE_MESSAGE&phone=PRIVATE_PHONE`, source: 'instagram' },
   { name: 'Facebook campaign', query: `utm_source=facebook&utm_medium=social&utm_campaign=${campaign}`, source: 'facebook' },
   { name: 'TikTok campaign', query: `utm_source=tiktok&utm_medium=social&utm_campaign=${campaign}&ttclid=PRIVATE_CLICK`, source: 'tiktok' },
@@ -88,7 +97,7 @@ const cases = [
         if (test.source) {
           assert.equal(config.campaign_source, test.source, `${test.name}: approved source must be forwarded`);
           assert.equal(config.campaign_medium, 'social');
-          assert.equal(config.campaign_name, campaign);
+          assert.equal(config.campaign_name, test.campaign ?? campaign);
         } else {
           for (const key of ['campaign_source', 'campaign_medium', 'campaign_name']) assert.equal(config[key], undefined, `${test.name}: no free campaign values`);
         }
@@ -106,7 +115,7 @@ const cases = [
           assert.equal(row.dr || '', test.referrerOrigin ?? 'https://www.google.com/');
           assert.equal(row.cs, test.source);
           assert.equal(row.cm, test.source ? 'social' : undefined);
-          assert.equal(row.cn, test.source ? campaign : undefined);
+          assert.equal(row.cn, test.source ? (test.campaign ?? campaign) : undefined);
           assert(!JSON.stringify(payloads).includes('PRIVATE_'), `${test.name}: collection must not contain synthetic private markers`);
         }
         assert.deepEqual(errors, [], `${test.name}: no browser script errors`);

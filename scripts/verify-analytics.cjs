@@ -57,6 +57,63 @@ async function checkGuideAnalytics(context, base) {
   await page.close();
 }
 
+async function checkWinterContacts(context, base) {
+  const page = await context.newPage();
+  const path = '/iarna-in-moieciu';
+  const events = () => page.evaluate(() => (window.dataLayer || [])
+    .filter(entry => entry[0] === 'event').map(entry => [entry[1], entry[2]]));
+  const clickContacts = () => page.evaluate(() => {
+    for (const prefix of ['tel:', 'https://wa.me/', 'https://www.google.com/maps']) {
+      const link = document.querySelector(`footer a[href^="${prefix}"]`);
+      link.addEventListener('click', event => event.preventDefault(), { once: true });
+      link.click();
+    }
+  });
+  const expected = ['phone', 'whatsapp', 'maps'].map(contact_method =>
+    ['click_' + contact_method, { page_path: path, page_language: 'ro', contact_method }]);
+
+  // The preceding withdrawal left a saved refusal in this context.
+  await page.goto(base + path + '?utm_source=instagram&utm_medium=social&utm_campaign=iarna-2026-2027');
+  await clickContacts();
+  assert.deepEqual(await events(), [], 'A saved refusal must block winter contact events');
+  assert.equal(await page.evaluate(() => Boolean(window.gtag)), false);
+  await page.locator('[data-cookie-settings]').click();
+  await page.locator('[data-cookie-accept]').click();
+
+  for (const source of ['instagram', 'facebook', 'tiktok']) {
+    await page.goto(`${base}${path}?utm_source=${source}&utm_medium=social&utm_campaign=iarna-2026-2027&note=PRIVATE_NOTE#PRIVATE_FRAGMENT`);
+    const config = await page.evaluate(() => window.dataLayer.find(entry => entry[0] === 'config')[2]);
+    assert.equal(config.campaign_source, source);
+    assert.equal(config.campaign_medium, 'social');
+    assert.equal(config.campaign_name, 'iarna-2026-2027');
+    assert.equal(config.page_location, base + path);
+    await clickContacts();
+    assert.deepEqual(await events(), expected, source + ': once per contact, safe fields only');
+    await page.locator('.mobile-actions [data-booking]').evaluate(link => link.click());
+    assert.deepEqual(await events(), [...expected,
+      ['availability_open', { page_path: path, page_language: 'ro', contact_method: 'whatsapp' }],
+    ], 'Opening the winter availability form is not a WhatsApp click');
+    await page.locator('.booking-close').click();
+  }
+
+  await page.goto(base + '/gdpr');
+  await page.locator('a[href^="mailto:"]').first().evaluate(link => {
+    link.addEventListener('click', event => event.preventDefault(), { once: true });
+    link.click();
+  });
+  assert.deepEqual(await events(), [
+    ['click_email', { page_path: '/gdpr', page_language: 'ro', contact_method: 'email' }],
+  ]);
+
+  await page.locator('[data-cookie-settings]').click();
+  await Promise.all([page.waitForNavigation(), page.locator('[data-cookie-reject]').click()]);
+  await page.goto(base + path + '?utm_source=tiktok&utm_medium=social&utm_campaign=iarna-2026-2027');
+  await clickContacts();
+  assert.deepEqual(await events(), [], 'No winter contact events after withdrawal');
+  assert.equal(await page.evaluate(() => Boolean(window.gtag)), false);
+  await page.close();
+}
+
 async function checkRates(context, base) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -440,6 +497,7 @@ async function checkMobileBookingAndGallery(context, base) {
     assert.equal(tagRequests.length, 5, 'A stale granted preference must not load Google after withdrawal');
     assert.equal((await context.cookies()).find(cookie => cookie.name === 'codrut_analytics_consent')?.value, 'denied', 'Withdrawal is saved in the essential preference cookie');
     assert.equal(await page.locator('[data-cookie-banner]').isVisible(), false, 'Saved refusal keeps the banner closed');
+    await checkWinterContacts(context, base);
     await checkGuideAnalytics(context, base);
     await checkRates(context, base);
     const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });

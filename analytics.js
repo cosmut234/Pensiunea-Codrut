@@ -5,6 +5,9 @@
       { source: "instagram", medium: "social", campaign: "profil-2026-10" },
       { source: "facebook", medium: "social", campaign: "profil-2026-10" },
       { source: "tiktok", medium: "social", campaign: "profil-2026-10" },
+      { source: "instagram", medium: "social", campaign: "iarna-2026-2027" },
+      { source: "facebook", medium: "social", campaign: "iarna-2026-2027" },
+      { source: "tiktok", medium: "social", campaign: "iarna-2026-2027" },
     ];
 
     function approvedCampaign() {
